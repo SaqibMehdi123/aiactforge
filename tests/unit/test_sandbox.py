@@ -36,6 +36,26 @@ def skill_root(tmp_path: Path) -> Path:
     return tmp_path
 
 
+@pytest.fixture()
+def fake_unshare(tmp_path: Path) -> str:
+    """A real, executable stand-in for the unshare binary.
+
+    The stub ignores the namespace flags and execs the wrapped command,
+    so the enforcement path can be exercised on any POSIX platform
+    (Linux CI, macOS runners, containers) without assuming a
+    platform-provided /usr/bin/unshare binary.
+    """
+    binary = tmp_path / "unshare"
+    binary.write_text(
+        "#!/bin/sh\n"
+        "while [ \"$#\" -gt 0 ] && [ \"$1\" != \"--\" ]; do shift; done\n"
+        "shift\n"
+        "exec \"$@\"\n",
+        encoding="utf-8")
+    binary.chmod(0o755)
+    return str(binary)
+
+
 def _write(root: Path, item: tuple) -> Path:
     name, content = item
     path = root / "scripts" / name
@@ -140,12 +160,13 @@ class TestOutputCap:
 
 class TestNetworkPolicy:
     def test_network_is_denied_and_enforced_when_unshare_exists(
-            self, skill_root, monkeypatch):
+            self, skill_root, monkeypatch, fake_unshare):
         monkeypatch.setattr(sandbox, "_UNSHARE_CACHE",
-                           {"unshare": "/usr/bin/unshare"})
+                           {"unshare": fake_unshare})
         _write(skill_root, ECHOER)
         outcome = run_script(skill_root, "scripts/echo.sh", [])
         assert outcome.network == "denied-enforced"
+        assert outcome.exit_code == 3  # child really ran through the wrapper
 
     def test_network_degrades_with_recorded_note(self, skill_root,
                                                 monkeypatch):
@@ -157,9 +178,9 @@ class TestNetworkPolicy:
         assert any("best-effort" in note for note in outcome.notes)
 
     def test_allow_network_skips_the_wrapper(self, skill_root,
-                                             monkeypatch):
+                                             monkeypatch, fake_unshare):
         monkeypatch.setattr(sandbox, "_UNSHARE_CACHE",
-                           {"unshare": "/usr/bin/unshare"})
+                           {"unshare": fake_unshare})
         _write(skill_root, ECHOER)
         outcome = run_script(skill_root, "scripts/echo.sh", [],
                              SandboxPolicy(allow_network=True))
