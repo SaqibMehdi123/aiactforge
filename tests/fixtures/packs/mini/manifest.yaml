@@ -1,0 +1,12 @@
+pack: mini
+version: 0.1.0
+license: proprietary
+targets: [claude, skills-sh, clawhub, cursor]
+models: [claude-sonnet]
+skills:
+  - name: demo-a
+    version: 0.1.0
+    knowledge:
+      - knowledge/shared.md
+  - name: demo-b
+    version: 0.1.0
