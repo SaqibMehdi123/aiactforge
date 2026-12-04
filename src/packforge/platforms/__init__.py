@@ -8,6 +8,7 @@ under platforms/ plus a registry entry, with no changes upstream.
 """
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 from typing import Dict, Tuple
 
@@ -93,9 +94,15 @@ def build_targets(pack: SkillPack, target: str,
         raise ExportError(f"unknown target {target!r}", code="E500")
 
     ctx = ExportContext.from_manifest(pack.manifest)
-    results = tuple(EXPORTERS[name](pack, out_dir / name, ctx=ctx)
-                    for name in names)
-    return BuildOutcome(results)
+    results = []
+    for name in names:
+        target_dir = Path(out_dir) / name
+        if target_dir.exists():
+            # the exporter owns its target tree: a stale tree must not
+            # leak into the new build (idempotent re-builds)
+            shutil.rmtree(target_dir)
+        results.append(EXPORTERS[name](pack, target_dir, ctx=ctx))
+    return BuildOutcome(tuple(results))
 
 
 __all__ = ["ALL_TARGETS", "EXPORTERS", "BuildOutcome", "ExportContext",

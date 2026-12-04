@@ -122,6 +122,10 @@ def materialise_skill(pack: SkillPack, skill: Skill, dest: Path,
     violations so one bad route fails the build without hiding the rest.
     """
     problems: List[str] = []
+    # exporters own their destination: re-export over an existing tree
+    # must produce a clean tree (idempotent builds), so reset first.
+    if dest.exists():
+        shutil.rmtree(dest)
     dest.mkdir(parents=True, exist_ok=True)
 
     # 1. copy the whole canonical bundle (sorted for determinism)

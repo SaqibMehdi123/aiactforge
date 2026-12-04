@@ -53,3 +53,9 @@ class ExportError(PackforgeError):
     """Raised by the exporters (M4); codes E5xx (SDS chapter 5)."""
 
     code = "E500"
+
+
+class PackagingError(PackforgeError):
+    """Raised by packaging (M5); codes E6xx."""
+
+    code = "E600"

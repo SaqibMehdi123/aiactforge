@@ -205,3 +205,30 @@ class TestBuildTargets:
         with pytest.raises(ExportError) as exc:
             build_targets(pack, "all", tmp_path / "dist")
         assert exc.value.code == "E500"
+
+
+class TestIdempotentRebuild:
+    """Regression: re-exporting into an existing dist tree stays clean."""
+
+    def test_rebuild_over_existing_tree_has_no_collisions(self, tmp_path):
+        root = make_pack(tmp_path / "pack", knowledge=["shared.md"],
+                         route_knowledge=["knowledge/shared.md"])
+        pack = load_pack(root)
+        dist = tmp_path / "dist"
+        first = build_targets(pack, "all", dist)
+        assert first.ok
+        second = build_targets(pack, "all", dist)
+        assert second.ok
+        assert all(r.violations == () for r in second.results)
+
+    def test_removed_skill_leaves_no_stale_folder(self, tmp_path):
+        root = make_pack(tmp_path / "pack", extra_skills=["extra-skill"])
+        pack = load_pack(root)
+        dist = tmp_path / "dist"
+        build_targets(pack, "claude", dist)
+        assert (dist / "claude" / "skills" / "extra-skill").is_dir()
+        import shutil
+        shutil.rmtree(root / "skills" / "extra-skill")
+        pack = load_pack(root)
+        build_targets(pack, "claude", dist)
+        assert not (dist / "claude" / "skills" / "extra-skill").exists()
