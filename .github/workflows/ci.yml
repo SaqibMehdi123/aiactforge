@@ -1,0 +1,94 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  tags: ['v*']
+  schedule:
+    - cron: '0 3 * * *'
+
+jobs:
+  quality:
+    # FR-CI-1: lint + test + build on every push and pull request
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ['3.10', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install toolchain
+        run: pip install -e .[dev]
+      - name: Lint the pack (FR-LINT-4 exit codes)
+        run: packforge lint --pack-dir pack
+      - name: Test the toolchain with the coverage gate (NFR-5: 85%)
+        run: pytest --cov=packforge --cov-fail-under=85
+      - name: Run the pack's own suites (FR-TEST)
+        run: packforge test --pack-dir pack
+      - name: Build every platform target (FR-CLI-2)
+        run: packforge build --pack-dir pack --target all --out dist
+      - name: Upload build trees for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}-${{ matrix.python }}
+          path: dist/
+
+  package:
+    # FR-CI-2: tag a release -> package and attach dist/ with checksums
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install toolchain
+        run: pip install -e .
+      - name: Package (refuses if lint or tests fail, FR-PACK-4)
+        run: packforge package --pack-dir pack --out dist
+      - name: Verify the release evidence (FR-PACK-3)
+        run: packforge verify --pack-dir pack --models claude-sonnet,gpt,gemini
+      - name: Attach release artifacts with checksums
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/SHA256SUMS
+            dist/manifest.json
+            dist/verify-evidence.json
+
+  verify:
+    # FR-CI-3: nightly verification on the model matrix; open an issue
+    # on any newly failing model, operationalising the update guarantee
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install toolchain
+        run: pip install -e .
+      - name: Re-run suites on the declared model matrix
+        run: |
+          packforge verify --pack-dir pack \
+            --models claude-sonnet,gpt,gemini
+      - name: Open an issue on a newly failing model
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: 'Nightly verify failed: model matrix needs re-verification',
+              body: 'The scheduled `verify` job failed. Re-run the model compatibility matrix, inspect `dist/verify-evidence.json`, and update the changelog per the update guarantee.',
+              labels: ['verify', 'ci']
+            })

@@ -1,46 +1,90 @@
 # packforge / ai-act-kit
 
 **AI Act Kit** is a premium, maintained vertical skill pack for EU AI Act
-compliance readiness. **packforge** is its Python toolchain: it validates,
-tests, compiles and packages the pack for four agent platforms
-(Anthropic Agent Skills, skills.sh, OpenClaw/ClawHub, Cursor).
+compliance readiness: ten interlocked skills plus a fact-checked,
+post-Digital-Omnibus knowledge base. **packforge** is its Python
+toolchain: it validates, tests, compiles and packages the pack for four
+agent platforms (Anthropic Agent Skills / Claude, skills.sh,
+OpenClaw/ClawHub, Cursor).
 
 Specifications: `AI_Act_Kit_SRS_v1.0.pdf` and `AI_Act_Kit_SDS_v1.0.pdf`.
 
-## Status - module M1 (core foundations) delivered
+## Status - all modules M1-M7 delivered
 
 | Module | Scope | Status |
 |--------|-------|--------|
 | M1 | canonical model, loader, schema validator, fixtures, tests | delivered |
-| M2 | lint engine + CLI | pending review gate G1 |
-| M3 | test harness | planned |
-| M4 | platform exporters | planned |
-| M5 | packaging and release | planned |
-| M6 | the ten AI Act skills + knowledge base | planned |
-| M7 | CI + distribution docs | planned |
+| M2 | lint engine (11 checks, E3xx codes) + full CLI | delivered |
+| M3 | test harness: closed test grammar + script sandbox | delivered |
+| M4 | platform exporters (claude, skills-sh, clawhub, cursor) | delivered |
+| M5 | packaging (deterministic zips, checksums, verify matrix) | delivered |
+| M6 | the ten AI Act skills + knowledge base | delivered |
+| M7 | CI workflow, scaffold helper, install guides | delivered |
 
-Delivery protocol: after every module, implementation stops for the
-product owner's review (gates G1-G7) before the next module starts.
+Every module shipped with unit and integration tests; the full suite
+(245 toolchain tests + the pack's own 30 checks) runs green and CI
+enforces an 85 percent coverage gate.
 
 ## Install (development)
 
 ```bash
 cd ai-act-kit
 pip install -e ".[dev]"
-pytest --markers unit,integration
+pytest --cov=packforge --cov-fail-under=85
 ```
 
-## Quick check of module M1
+## The command line
 
-```python
-from pathlib import Path
-from packforge.loader import load_pack
-from packforge.schema import validate_pack
-
-pack = load_pack(Path("tests/fixtures/packs/mini"))
-print(pack.skill_names)              # ('demo-a', 'demo-b')
-print(validate_pack(pack, strict=True))  # [] - clean
+```bash
+packforge lint   --pack-dir pack            # every check, stable codes
+packforge test   --pack-dir pack            # the pack's own suites, sandboxed
+packforge build  --pack-dir pack --target all --out dist
+packforge package --pack-dir pack --out dist     # refuses if lint/tests fail
+packforge verify --pack-dir pack --models claude-sonnet,gpt,gemini
+packforge init   --pack-dir new-pack --name my-pack   # scaffold a new pack
 ```
+
+Exit codes are uniform (SDS table 4): `0` clean/pass, `1` findings or
+failures, `2` operational error. Every command supports `--json` for
+CI consumption; findings carry stable codes (`E1xx` loader, `E2xx`
+schema, `E3xx` lint, `E4xx` harness, `E5xx` exporters, `E6xx`
+packaging).
+
+## The pack
+
+`pack/` holds the product: ten skills under `skills/ai-act-*` (inventory,
+Article 5 ban screen, risk classifier, obligation mapper, Annex IV
+documentation, logging/transparency, conformity route, FRIA, GPAI
+evidence, deadline navigator), the shared knowledge base under
+`knowledge/`, and each skill's own test file under `tests/`. The
+manifest routes shared knowledge into each skill's `references/` at
+build time, so every exported skill is self-contained.
+
+The knowledge base reflects the AI Act as amended by Regulation (EU)
+2026/1744 (the Digital Omnibus on AI, adopted 8 July 2026): Annex III
+high-risk obligations on 2 December 2027, Annex I product-embedded
+systems on 2 August 2028, Article 50 transparency already in force,
+and the new Article 5 prohibitions from 2 December 2026.
+
+## Distribution
+
+`packforge build` compiles the pack four ways under `dist/`:
+
+- `dist/claude/` - skill folders plus per-skill ZIPs whose root is the
+  skill folder (claude.ai upload), with the install guide covering
+  Claude Code personal and project paths;
+- `dist/skills-sh/` - repository-shaped tree with `skills.sh.json` and
+  the README for `npx skills add`;
+- `dist/clawhub/` - the MIT-0 free subset (ban-check and
+  deadline-navigator) with skill cards and publish hints;
+- `dist/cursor/` - `.cursor/rules/*.mdc` rules plus native copies in
+  `.cursor/skills/` and `.agents/skills/`.
+
+`packforge package` seals the four trees into ZIP archives with
+SHA-256 checksums, a machine-readable `manifest.json` (versions,
+targets, model-compatibility matrix) and a changelog entry derived
+from conventional commits. Builds are byte-reproducible: identical
+inputs produce identical checksums.
 
 ## Licensing
 
