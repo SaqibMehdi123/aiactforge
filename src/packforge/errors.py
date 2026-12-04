@@ -5,10 +5,10 @@ Code ranges by originator:
     E0xx  shared / argument errors
     E1xx  loader (loader.py)
     E2xx  schema validator (schema.py)
-    E3xx  lint engine (module M2, reserved)
-    E4xx  test harness (module M3, reserved)
-    E5xx  exporters (module M4, reserved)
-    E6xx  packaging (module M5, reserved)
+    E3xx  lint engine (lint.py, module M2)
+    E4xx  test harness (testing.py / sandbox.py, module M3)
+    E5xx  exporters (platforms/, module M4)
+    E6xx  packaging (packaging.py, module M5)
 """
 from __future__ import annotations
 
@@ -47,3 +47,9 @@ class HarnessError(PackforgeError):
     """Raised by the test harness (M3); codes E4xx (SDS listing 3)."""
 
     code = "E400"
+
+
+class ExportError(PackforgeError):
+    """Raised by the exporters (M4); codes E5xx (SDS chapter 5)."""
+
+    code = "E500"
