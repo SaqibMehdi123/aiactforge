@@ -1,0 +1,6 @@
+skill: demo-a
+checks:
+  - type: body-sections
+    required: [Overview, "When to use this skill", Instructions, Output]
+  - type: file-exists
+    path: references/note.md

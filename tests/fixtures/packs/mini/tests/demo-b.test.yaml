@@ -1,0 +1,9 @@
+skill: demo-b
+checks:
+  - type: body-sections
+    required: [Overview, "When to use this skill", Instructions, Output]
+  - type: script-run
+    script: scripts/hello.sh
+    expect_exit: 0
+    expect_stdout_contains: "hello from demo-b"
+    expect_stderr_not_contains: "Traceback"

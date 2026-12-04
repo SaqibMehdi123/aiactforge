@@ -41,3 +41,9 @@ class ValidationError(PackforgeError):
     """One schema violation; produced (not raised) by schema.py, codes E2xx."""
 
     code = "E200"
+
+
+class HarnessError(PackforgeError):
+    """Raised by the test harness (M3); codes E4xx (SDS listing 3)."""
+
+    code = "E400"
