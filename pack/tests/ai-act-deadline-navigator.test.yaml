@@ -1,0 +1,11 @@
+skill: ai-act-deadline-navigator
+checks:
+  - type: body-sections
+    required: [Overview, "When to use this skill", Instructions, Output]
+  - type: file-exists
+    path: references/readiness-report.md
+  - type: script-run
+    script: scripts/readiness.py
+    argv: [assets/milestones.yaml]
+    expect_exit: 0
+    expect_stdout_contains: "READINESS:"

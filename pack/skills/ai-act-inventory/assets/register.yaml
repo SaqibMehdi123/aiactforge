@@ -1,0 +1,30 @@
+- system: helpdesk-copilot
+  owner: IT Service Management
+  purpose: drafts answers for support agents
+  roles: [deployer]
+  tier: unclassified
+  data_categories: [support tickets, customer email]
+  in_service_since: "2025-11-03"
+  status: active
+- system: cv-screening-pilot
+  owner: People Operations
+  purpose: ranks inbound CVs for open roles
+  roles: [deployer]
+  tier: high-risk-annex3
+  data_categories: [CVs, names, addresses]
+  in_service_since: "2026-01-15"
+  status: active
+- system: deepfake-avatars
+  owner: Marketing
+  purpose: generates presenter avatars
+  roles: [provider]
+  tier: transparency
+  data_categories: [employee likenesses]
+  in_service_since: "2026-03-02"
+  status: active
+- system: legacy-biometric-gate
+  owner: Physical Security
+  purpose: face matching at building gates
+  tier:
+  data_categories: [face images]
+  status: active

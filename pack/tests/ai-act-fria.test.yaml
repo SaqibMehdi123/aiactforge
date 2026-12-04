@@ -1,0 +1,11 @@
+skill: ai-act-fria
+checks:
+  - type: body-sections
+    required: [Overview, "When to use this skill", Instructions, Output]
+  - type: file-exists
+    path: references/fria-template.md
+  - type: script-run
+    script: scripts/fria_sections.py
+    argv: [cv-screening-pilot]
+    expect_exit: 0
+    expect_stdout_contains: "FRIA:"

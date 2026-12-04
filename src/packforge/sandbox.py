@@ -178,13 +178,14 @@ def run_script(skill_root: Path, script_rel: str, argv: Sequence[str],
         HarnessError: ``E405`` when the script cannot be resolved
             (missing, absolute or escaping the skill root).
     """
-    script = Path(skill_root) / script_rel
+    root = Path(skill_root).absolute()
+    script = root / script_rel
     if (Path(script_rel).is_absolute()
             or ".." in Path(script_rel).parts
             or not script.is_file()):
         raise HarnessError(
             f"script not resolvable inside the skill: {script_rel!r}",
-            code="E405", file=str(skill_root))
+            code="E405", file=str(root))
 
     timeout_s = min(max(1.0, float(policy.timeout_s)),
                     HARD_TIMEOUT_CAP_S)
@@ -200,7 +201,7 @@ def run_script(skill_root: Path, script_rel: str, argv: Sequence[str],
     started = time.monotonic()
     try:
         proc = subprocess.Popen(
-            command, cwd=str(skill_root), env=_build_env(home.path()),
+            command, cwd=str(root), env=_build_env(home.path()),
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             start_new_session=True)
     except OSError as exc:

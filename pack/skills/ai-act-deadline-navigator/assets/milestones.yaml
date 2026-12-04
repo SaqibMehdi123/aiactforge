@@ -1,0 +1,29 @@
+milestones:
+  - milestone: register complete for all business units
+    family: inventory
+    due: "2026-09-30"
+    status: done
+  - milestone: article 50 transparency register implemented
+    family: live-exposure
+    due: "2026-08-02"
+    status: in-progress
+  - milestone: ban screen completed for all systems
+    family: live-exposure
+    due: "2026-07-31"
+    status: done
+  - milestone: Annex IV documentation for cv-screening-pilot
+    family: annex3-high-risk
+    due: "2027-06-30"
+    status: in-progress
+  - milestone: FRIA for cv-screening-pilot
+    family: annex3-high-risk
+    due: "2027-09-30"
+    status: open
+  - milestone: conformity route memo and declaration
+    family: annex3-high-risk
+    due: "2027-10-31"
+    status: open
+  - milestone: GPAI evidence requests answered
+    family: gpai
+    due: "2027-01-31"
+    status: blocked

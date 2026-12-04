@@ -1,0 +1,11 @@
+skill: ai-act-inventory
+checks:
+  - type: body-sections
+    required: [Overview, "When to use this skill", Instructions, Output]
+  - type: file-exists
+    path: references/register-schema.md
+  - type: script-run
+    script: scripts/register_audit.py
+    argv: [assets/register.yaml]
+    expect_exit: 0
+    expect_stdout_contains: "GAPS:"

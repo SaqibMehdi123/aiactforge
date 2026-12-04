@@ -1,0 +1,12 @@
+{
+  "system": "cv-screening-pilot",
+  "domain": "recruitment selection and screening of job applications",
+  "decision": "ranks and filters inbound candidates for interview",
+  "data": ["CVs", "names", "addresses"],
+  "embedded_in_regulated_product": false,
+  "role": "deployer",
+  "annex3_point": "point 4 (employment, workers management)",
+  "article63_filter": false,
+  "evidence_plus": ["used for recruitment selection", "evaluates candidates"],
+  "evidence_minus": ["human makes final call on interviews"]
+}

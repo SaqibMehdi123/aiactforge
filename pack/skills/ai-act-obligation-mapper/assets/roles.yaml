@@ -1,0 +1,23 @@
+roles:
+  deployer:
+    obligations:
+      - article: "26"
+        obligation: use per provider instructions for use
+        systems: [cv-screening-pilot]
+        owner: People Operations
+        due: "2027-12-02"
+        status: open
+      - article: "26(6)"
+        obligation: keep logs at least six months
+        systems: [cv-screening-pilot]
+        owner: IT Operations
+        due: "2027-12-02"
+        status: in-progress
+  provider:
+    obligations:
+      - article: "50(2)"
+        obligation: mark synthetic video as machine-detectable
+        systems: [deepfake-avatars]
+        owner: Brand Studio
+        due: "2026-08-02"
+        status: done

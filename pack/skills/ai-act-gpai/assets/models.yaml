@@ -1,0 +1,13 @@
+models:
+  - model: bigcorp-llm-70b
+    provider: BigCorp
+    systemic_risk: false
+    use: API integration in helpdesk-copilot
+  - model: frontier-x
+    provider: FrontierLab
+    systemic_risk: true
+    use: fine-tuned for document drafting
+  - model: small-org-opencode
+    provider: OSS Community
+    systemic_risk: false
+    use: local inference in code assistant

@@ -1,0 +1,11 @@
+skill: ai-act-technical-docs
+checks:
+  - type: body-sections
+    required: [Overview, "When to use this skill", Instructions, Output]
+  - type: file-exists
+    path: references/doc-tree.md
+  - type: script-run
+    script: scripts/annex4_skeleton.py
+    argv: [cv-screening-pilot]
+    expect_exit: 0
+    expect_stdout_contains: "SKELETON:"

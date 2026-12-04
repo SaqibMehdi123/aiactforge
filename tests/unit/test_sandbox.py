@@ -202,3 +202,21 @@ class TestDetection:
         assert result is None or Path(str(result)).is_file()
         # detection is cached afterwards
         assert detect_unshare() == result
+
+
+class TestRelativeRootRegression:
+    """Regression: a relative skill root (as `packforge test --pack-dir
+    pack` passes it) must resolve the script absolutely, not against
+    the sandbox cwd twice."""
+
+    def test_relative_skill_root_runs_the_script(self, tmp_path,
+                                                 monkeypatch):
+        root = tmp_path / "pack" / "skills" / "demo"
+        (root / "scripts").mkdir(parents=True)
+        script = root / "scripts" / "hello.sh"
+        script.write_text("#!/bin/sh\necho hello-relative\n", "utf-8")
+        monkeypatch.chdir(tmp_path)  # user runs from the repo root
+        outcome = run_script(Path("pack/skills/demo"),
+                             "scripts/hello.sh", [])
+        assert outcome.exit_code == 0
+        assert "hello-relative" in outcome.stdout

@@ -1,0 +1,15 @@
+- system: helpdesk-copilot
+  description: drafts answers for support agents; no profiling of customers
+  technique: text generation
+- system: emotion-heat-map
+  description: infers employee emotion from call centre voice in the workplace
+  technique: emotion recognition
+- system: trust-score
+  description: scores citizens on social behaviour to rank access to perks
+  technique: social scoring
+- system: marketing-avatars
+  description: generates presenter avatars from employee likenesses with consent
+  technique: synthetic imagery
+- system: biometric-lobby
+  description: live remote biometric identification of visitors in the lobby for security
+  technique: real-time remote biometric identification

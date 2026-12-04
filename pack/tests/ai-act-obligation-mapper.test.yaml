@@ -1,0 +1,11 @@
+skill: ai-act-obligation-mapper
+checks:
+  - type: body-sections
+    required: [Overview, "When to use this skill", Instructions, Output]
+  - type: file-exists
+    path: references/obligation-template.md
+  - type: script-run
+    script: scripts/matrix.py
+    argv: [assets/roles.yaml]
+    expect_exit: 0
+    expect_stdout_contains: "OBLIGATION:"

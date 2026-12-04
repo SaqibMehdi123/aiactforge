@@ -1,0 +1,11 @@
+skill: ai-act-conformity-route
+checks:
+  - type: body-sections
+    required: [Overview, "When to use this skill", Instructions, Output]
+  - type: file-exists
+    path: references/declaration-checklist.md
+  - type: script-run
+    script: scripts/route_check.py
+    argv: [assets/system-profile.json]
+    expect_exit: 0
+    expect_stdout_contains: "ROUTE:"

@@ -1,0 +1,55 @@
+pack: ai-act-kit
+version: 1.0.0
+license: proprietary          # paid zips ship through the seller's channel
+clawhub_subset:              # free MIT-0 subset that ships to ClawHub
+  - ai-act-ban-check
+  - ai-act-deadline-navigator
+targets: [claude, skills-sh, clawhub, cursor]
+models: [claude-sonnet, gpt, gemini]
+skills:
+  - name: ai-act-inventory
+    version: 1.0.0
+    knowledge:
+      - knowledge/actor-roles.md
+      - knowledge/deadlines-timeline.md
+  - name: ai-act-ban-check
+    version: 1.0.0
+    knowledge:
+      - knowledge/art5-prohibitions.md
+      - knowledge/penalties-scale.md
+  - name: ai-act-risk-classifier
+    version: 1.0.0
+    knowledge:
+      - knowledge/annex-3-domains.md
+      - knowledge/article-digest.md
+  - name: ai-act-obligation-mapper
+    version: 1.0.0
+    knowledge:
+      - knowledge/actor-roles.md
+      - knowledge/obligations-matrix.md
+  - name: ai-act-technical-docs
+    version: 1.0.0
+    knowledge:
+      - knowledge/annex-4-outline.md
+  - name: ai-act-logging-transparency
+    version: 1.0.0
+    knowledge:
+      - knowledge/logging-art12.md
+      - knowledge/transparency-art50.md
+  - name: ai-act-conformity-route
+    version: 1.0.0
+    knowledge:
+      - knowledge/conformity-routes.md
+  - name: ai-act-fria
+    version: 1.0.0
+    knowledge:
+      - knowledge/fria-guide.md
+  - name: ai-act-gpai
+    version: 1.0.0
+    knowledge:
+      - knowledge/gpai-code.md
+  - name: ai-act-deadline-navigator
+    version: 1.0.0
+    knowledge:
+      - knowledge/deadlines-timeline.md
+      - knowledge/penalties-scale.md

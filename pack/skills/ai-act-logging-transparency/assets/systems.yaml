@@ -1,0 +1,19 @@
+systems:
+  - system: deepfake-avatars
+    interaction: direct
+    synthetic_outputs: [video]
+    deepfake_resemblance: true
+    emotion_biometric: no
+    mechanism: machine-readable watermark plus disclosure screen
+  - system: helpdesk-copilot
+    interaction: direct
+    synthetic_outputs: [text]
+    deepfake_resemblance: false
+    emotion_biometric: no
+    mechanism: agent-side notice that replies are AI drafted
+  - system: cv-screening-pilot
+    interaction: none
+    synthetic_outputs: []
+    deepfake_resemblance: false
+    emotion_biometric: no
+    mechanism: none (high-risk tier instead)

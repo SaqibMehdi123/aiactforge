@@ -1,0 +1,11 @@
+skill: ai-act-gpai
+checks:
+  - type: body-sections
+    required: [Overview, "When to use this skill", Instructions, Output]
+  - type: file-exists
+    path: references/evidence-request.md
+  - type: script-run
+    script: scripts/gpai_evidence.py
+    argv: [assets/models.yaml]
+    expect_exit: 0
+    expect_stdout_contains: "EVIDENCE:"

@@ -1,0 +1,12 @@
+skill: ai-act-ban-check
+checks:
+  - type: body-sections
+    required: [Overview, "When to use this skill", Instructions, Output]
+  - type: file-exists
+    path: references/screening-protocol.md
+  - type: script-run
+    script: scripts/ban_check.py
+    argv: [assets/practices.yaml]
+    expect_exit: 0
+    expect_stdout_contains: "SCREEN:"
+    expect_stderr_not_contains: "Traceback"

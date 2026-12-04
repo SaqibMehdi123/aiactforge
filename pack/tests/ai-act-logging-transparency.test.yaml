@@ -1,0 +1,11 @@
+skill: ai-act-logging-transparency
+checks:
+  - type: body-sections
+    required: [Overview, "When to use this skill", Instructions, Output]
+  - type: file-exists
+    path: references/log-schema.md
+  - type: script-run
+    script: scripts/log_schema.py
+    argv: [assets/systems.yaml]
+    expect_exit: 0
+    expect_stdout_contains: "LOGSCHEMA:"
