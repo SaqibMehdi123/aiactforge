@@ -126,7 +126,7 @@ def load_skill_dir(path: Path) -> Skill:
     )
 
 
-def load_pack(pack_dir: Path) -> SkillPack:
+def load_pack(pack_dir: Path, *, strict_knowledge: bool = True) -> SkillPack:
     """Load a canonical pack rooted at ``pack_dir`` (FR-CORE-5).
 
     Reads ``manifest.yaml``, discovers every ``skills/*/SKILL.md`` and
@@ -134,9 +134,18 @@ def load_pack(pack_dir: Path) -> SkillPack:
     are resolved through :func:`safe_resolve` so a hostile manifest can
     never point outside the pack (FR-CORE-6).
 
+    Args:
+        strict_knowledge: when True (default), a routed knowledge file
+            that does not exist raises ``E105`` at load time. When False,
+            the existence check is deferred: the lint engine (M2) loads
+            with this flag so one run reports every finding instead of
+            stopping at the first missing file (FR-LINT-3). Path
+            traversal (``E106``) still raises in both modes.
+
     Raises:
         LoaderError: ``E103`` manifest missing, ``E104`` manifest invalid,
-            ``E105`` routed knowledge file missing, ``E106`` traversal.
+            ``E105`` routed knowledge file missing (strict mode only),
+            ``E106`` traversal.
     """
     pack_dir = Path(pack_dir)
     manifest_path = pack_dir / MANIFEST_FILE
@@ -165,14 +174,15 @@ def load_pack(pack_dir: Path) -> SkillPack:
         knowledge = [KnowledgeFile(p) for p in sorted(knowledge_dir.rglob("*"))
                      if p.is_file()]
 
-    # Resolve manifest knowledge routing eagerly: every referenced file
-    # must exist inside the pack (fail fast at load time, E105).
+    # Resolve manifest knowledge routing through safe_resolve (E106 on
+    # traversal in every mode); the existence check (E105) only raises
+    # in strict mode so the lint engine can report it as a finding.
     for entry in manifest.get("skills", []) or []:
         if not isinstance(entry, dict):
             continue
         for rel in entry.get("knowledge", []) or []:
             resolved = safe_resolve(pack_dir, str(rel))
-            if not resolved.is_file():
+            if strict_knowledge and not resolved.is_file():
                 raise LoaderError(
                     f"manifest routes missing knowledge file: {rel!r}",
                     code="E105", file=str(manifest_path))
