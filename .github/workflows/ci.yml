@@ -41,6 +41,11 @@ jobs:
           ruff format --check src tests
       - name: Type-check (mypy, strict)
         run: mypy
+      - name: Package smoke test (clean install, runtime deps only)
+        run: |
+          pip install --no-cache-dir --force-reinstall .
+          packforge --version
+          python -c "import packforge, yaml; print('runtime deps importable')"
 
   quality:
     # FR-CI-1: lint + test + build on every push and pull request
