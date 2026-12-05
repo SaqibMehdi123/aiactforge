@@ -1,11 +1,9 @@
-# -*- coding: utf-8 -*-
 """Unit tests for the deterministic ZIP writer (FR-PACK-2 via M4)."""
+
 from __future__ import annotations
 
-import os
 import stat
 import zipfile
-from pathlib import Path
 
 from packforge.ziputil import iter_files, write_zip
 
@@ -18,8 +16,7 @@ class TestDeterminism:
             (root / "skills" / "x" / "SKILL.md").write_text("---\n---\n")
             (root / "skills" / "x" / "r.md").write_text("ref\n")
             write_zip(tmp_path / f"{case}.zip", root)
-        assert (tmp_path / "a.zip").read_bytes() == \
-            (tmp_path / "b.zip").read_bytes()
+        assert (tmp_path / "a.zip").read_bytes() == (tmp_path / "b.zip").read_bytes()
 
     def test_rebuild_after_mtime_change_is_identical(self, tmp_path):
         root = tmp_path / "tree"
@@ -27,11 +24,13 @@ class TestDeterminism:
         (root / "x.md").write_text("x\n")
         write_zip(tmp_path / "one.zip", root)
         import time
+
         time.sleep(0.01)
         (root / "x.md").write_text("x\n")  # content same, mtime moves
         write_zip(tmp_path / "two.zip", root)
-        assert (tmp_path / "one.zip").read_bytes() == \
-            (tmp_path / "two.zip").read_bytes()
+        assert (tmp_path / "one.zip").read_bytes() == (
+            tmp_path / "two.zip"
+        ).read_bytes()
 
     def test_entries_are_sorted(self, tmp_path):
         root = tmp_path / "tree"
@@ -68,6 +67,24 @@ class TestPermissions:
         mode = info.external_attr >> 16
         assert stat.S_IMODE(mode) & 0o111  # executable for someone
         assert stat.S_IMODE(mode) == 0o755
+
+    def test_modes_are_canonicalised_not_local(self, tmp_path):
+        """Regression: local umask noise (group-write bits on data files)
+        must not leak into archive bytes — same inputs, same checksum
+        on every machine (reproducible-builds permission rule)."""
+        for case, mode in (("a", 0o664), ("b", 0o640), ("c", 0o644)):
+            root = tmp_path / case
+            root.mkdir()
+            (root / "note.md").write_text("x\n")
+            (root / "note.md").chmod(mode)
+            write_zip(tmp_path / f"{case}.zip", root)
+        for a, b in (("a", "c"), ("b", "c")):
+            assert (tmp_path / f"{a}.zip").read_bytes() == (
+                tmp_path / f"{b}.zip"
+            ).read_bytes(), f"{a}.zip differs from {b}.zip"
+        with zipfile.ZipFile(tmp_path / "c.zip") as zf:
+            entry = zf.getinfo("note.md")
+        assert stat.S_IMODE(entry.external_attr >> 16) == 0o644
 
 
 class TestArcPrefix:
