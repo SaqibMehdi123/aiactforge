@@ -99,7 +99,7 @@ jobs:
       - name: Verify the release evidence (FR-PACK-3)
         run: packforge verify --pack-dir pack --models claude-sonnet,gpt,gemini
       - name: Attach release artifacts with checksums
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/*.zip
