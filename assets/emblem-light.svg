@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="AI Act Kit emblem">
+  <defs>
+    <path id="star" d="M 0 -1 L .2245 -.309 L .951 -.309 L .363 .118 L .588 .809 L 0 .382 L -.588 .809 L -.363 .118 L -.951 -.309 L -.2245 -.309 Z"/>
+  </defs>
+  <!-- ring of twelve stars -->
+  <g fill="#D4A017">
+    <use href="#star" transform="translate(120 34) rotate(0) scale(8)"/>
+    <use href="#star" transform="translate(163 45.3) rotate(30) scale(8)"/>
+    <use href="#star" transform="translate(194.5 77) rotate(60) scale(8)"/>
+    <use href="#star" transform="translate(206 120) rotate(90) scale(8)"/>
+    <use href="#star" transform="translate(194.5 163) rotate(120) scale(8)"/>
+    <use href="#star" transform="translate(163 194.7) rotate(150) scale(8)"/>
+    <use href="#star" transform="translate(120 206) rotate(180) scale(8)"/>
+    <use href="#star" transform="translate(77 194.7) rotate(210) scale(8)"/>
+    <use href="#star" transform="translate(45.5 163) rotate(240) scale(8)"/>
+    <use href="#star" transform="translate(34 120) rotate(270) scale(8)"/>
+    <use href="#star" transform="translate(45.5 77) rotate(300) scale(8)"/>
+    <use href="#star" transform="translate(77 45.3) rotate(330) scale(8)"/>
+  </g>
+  <!-- shield -->
+  <path d="M 82 86 h 76 v 34 c 0 16 -10 26 -38 36 c -28 -10 -38 -20 -38 -36 z"
+        fill="none" stroke="#0B3D91" stroke-width="5" stroke-linejoin="round"/>
+  <!-- check -->
+  <path d="M 106 122 L 118 134 L 137 110" fill="none" stroke="#D4A017"
+        stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

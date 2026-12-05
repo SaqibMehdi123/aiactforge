@@ -27,6 +27,15 @@ conventional commits, so write commit subjects accordingly.
 ### Changed
 - README: supply-chain and licensing sections link the new content
   license and security workflow.
+- README redesigned along professional README practice: centered
+  emblem with light and dark variants (`assets/emblem-*.svg`, the
+  GitHub `<picture>` prefers-color-scheme pattern), badge row, table
+  of contents, the ten skills and thirteen knowledge files as
+  scannable tables, per-platform install instructions, a real
+  packaging-run transcript with the published digests, collapsible
+  secondary material (knowledge files, lint checks, module map), and
+  verified quality-gate numbers (277 tests, 94 percent coverage,
+  byte-identical rebuild from a fresh clone).
 
 ## [1.0.0] - 2026-12-05
 
