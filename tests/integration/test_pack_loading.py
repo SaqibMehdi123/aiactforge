@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """Integration test: fixture pack loads end to end (SDS Table 5, M1 row).
 
 Loads the real on-disk fixture pack at tests/fixtures/packs/mini through
 the public loader API and validates it through the public schema API:
 the same path the exporters will later consume.
 """
+
 from __future__ import annotations
 
 from pathlib import Path

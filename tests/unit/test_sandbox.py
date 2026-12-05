@@ -1,13 +1,12 @@
-# -*- coding: utf-8 -*-
 """Unit tests for the script sandbox (SDS Table 5, M3 row).
 
 Timeout enforcement, HOME isolation, environment whitelisting, stream
 capture and the network policy are each asserted with a real child
 process; the unshare branches are pinned with monkeypatched detection.
 """
+
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
@@ -15,19 +14,24 @@ import pytest
 from packforge import sandbox
 from packforge.errors import HarnessError
 from packforge.sandbox import (
-    SandboxPolicy, detect_unshare, run_script,
+    SandboxPolicy,
+    detect_unshare,
+    run_script,
 )
 
 SLOW = ("slow.sh", "#!/bin/sh\nsleep 2\n")
-ECHOER = ("echo.sh", "#!/bin/sh\necho out-line\necho err-line >&2\n"
-                     "exit 3\n")
-PROBER = ("probe.sh", "#!/bin/sh\necho HOME=$HOME\n"
-                      "echo SENTINEL=${SENTINEL:-missing}\n"
-                      "exit 0\n")
-BIGPRINT = ("bigprint.sh", "#!/bin/sh\ni=0\n"
-                            "while [ $i -lt 40 ]; do\n"
-                            "  echo 012345678901234567890123456789012345\n"
-                            "  i=$((i+1))\ndone\n")
+ECHOER = ("echo.sh", "#!/bin/sh\necho out-line\necho err-line >&2\nexit 3\n")
+PROBER = (
+    "probe.sh",
+    "#!/bin/sh\necho HOME=$HOME\necho SENTINEL=${SENTINEL:-missing}\nexit 0\n",
+)
+BIGPRINT = (
+    "bigprint.sh",
+    "#!/bin/sh\ni=0\n"
+    "while [ $i -lt 40 ]; do\n"
+    "  echo 012345678901234567890123456789012345\n"
+    "  i=$((i+1))\ndone\n",
+)
 
 
 @pytest.fixture()
@@ -48,10 +52,11 @@ def fake_unshare(tmp_path: Path) -> str:
     binary = tmp_path / "unshare"
     binary.write_text(
         "#!/bin/sh\n"
-        "while [ \"$#\" -gt 0 ] && [ \"$1\" != \"--\" ]; do shift; done\n"
+        'while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do shift; done\n'
         "shift\n"
-        "exec \"$@\"\n",
-        encoding="utf-8")
+        'exec "$@"\n',
+        encoding="utf-8",
+    )
     binary.chmod(0o755)
     return str(binary)
 
@@ -64,8 +69,7 @@ def _write(root: Path, item: tuple) -> Path:
 
 
 class TestStreamCapture:
-    def test_stdout_stderr_and_exit_code_captured_separately(
-            self, skill_root):
+    def test_stdout_stderr_and_exit_code_captured_separately(self, skill_root):
         _write(skill_root, ECHOER)
         outcome = run_script(skill_root, "scripts/echo.sh", [])
         assert outcome.exit_code == 3
@@ -79,19 +83,20 @@ class TestStreamCapture:
         assert outcome.duration_ms >= 0
 
     def test_argv_is_passed_to_the_script(self, skill_root):
-        script = _write(
-            skill_root,
-            ("args.sh", "#!/bin/sh\nfor a in \"$@\"; do echo \"[$a]\"; done\n"))
-        outcome = run_script(skill_root, "scripts/args.sh",
-                              ["--sample", "fixture.json"])
+        _write(
+            skill_root, ("args.sh", '#!/bin/sh\nfor a in "$@"; do echo "[$a]"; done\n')
+        )
+        outcome = run_script(
+            skill_root, "scripts/args.sh", ["--sample", "fixture.json"]
+        )
         assert "[--sample]" in outcome.stdout
         assert "[fixture.json]" in outcome.stdout
 
-    def test_python_script_without_shebang_runs_via_interpreter(
-            self, skill_root):
+    def test_python_script_without_shebang_runs_via_interpreter(self, skill_root):
         path = skill_root / "scripts" / "check.py"
-        path.write_text("import sys\nprint('TIER:', 'high')\n"
-                        "sys.exit(0)\n", encoding="utf-8")
+        path.write_text(
+            "import sys\nprint('TIER:', 'high')\nsys.exit(0)\n", encoding="utf-8"
+        )
         outcome = run_script(skill_root, "scripts/check.py", [])
         assert outcome.exit_code == 0
         assert "TIER: high" in outcome.stdout
@@ -100,16 +105,18 @@ class TestStreamCapture:
 class TestTimeout:
     def test_timeout_kills_process_group_with_e406(self, skill_root):
         _write(skill_root, SLOW)
-        outcome = run_script(skill_root, "scripts/slow.sh", [],
-                             SandboxPolicy(timeout_s=1))
+        outcome = run_script(
+            skill_root, "scripts/slow.sh", [], SandboxPolicy(timeout_s=1)
+        )
         assert outcome.timed_out
         assert outcome.exit_code is None
         assert any("timeout" in note for note in outcome.notes)
 
     def test_timeout_hard_cap_is_30_seconds(self, skill_root):
         _write(skill_root, SLOW)
-        outcome = run_script(skill_root, "scripts/slow.sh", [],
-                             SandboxPolicy(timeout_s=300))
+        outcome = run_script(
+            skill_root, "scripts/slow.sh", [], SandboxPolicy(timeout_s=300)
+        )
         # the policy request above 30s is clamped: the 2s sleep must
         # finish well under the 30s cap instead of waiting 300s
         assert not outcome.timed_out
@@ -125,17 +132,14 @@ class TestHomeIsolation:
         assert home_reported != str(Path.home())
         assert "SENTINEL=missing" in outcome.stdout
 
-    def test_environment_is_whitelisted_not_inherited(self, skill_root,
-                                                     monkeypatch):
+    def test_environment_is_whitelisted_not_inherited(self, skill_root, monkeypatch):
         monkeypatch.setenv("SENTINEL", "leak")
         _write(skill_root, PROBER)
         outcome = run_script(skill_root, "scripts/probe.sh", [])
         assert "leak" not in outcome.stdout
 
     def test_script_writes_only_inside_its_temp_home(self, skill_root):
-        script = _write(
-            skill_root,
-            ("toucher.sh", "#!/bin/sh\ntouch \"$HOME/marker\"\nexit 0\n"))
+        _write(skill_root, ("toucher.sh", '#!/bin/sh\ntouch "$HOME/marker"\nexit 0\n'))
         home_before = str(Path.home())
         marker = Path(home_before) / "marker"
         marker.unlink(missing_ok=True)
@@ -146,8 +150,9 @@ class TestHomeIsolation:
 class TestOutputCap:
     def test_output_over_cap_is_truncated(self, skill_root):
         _write(skill_root, BIGPRINT)
-        outcome = run_script(skill_root, "scripts/bigprint.sh", [],
-                             SandboxPolicy(output_cap_bytes=100))
+        outcome = run_script(
+            skill_root, "scripts/bigprint.sh", [], SandboxPolicy(output_cap_bytes=100)
+        )
         assert outcome.truncated
         assert len(outcome.stdout) <= 101
         assert any("capped" in note for note in outcome.notes)
@@ -160,41 +165,43 @@ class TestOutputCap:
 
 class TestNetworkPolicy:
     def test_network_is_denied_and_enforced_when_unshare_exists(
-            self, skill_root, monkeypatch, fake_unshare):
-        monkeypatch.setattr(sandbox, "_UNSHARE_CACHE",
-                           {"unshare": fake_unshare})
+        self, skill_root, monkeypatch, fake_unshare
+    ):
+        monkeypatch.setattr(sandbox, "_UNSHARE_CACHE", {"unshare": fake_unshare})
         _write(skill_root, ECHOER)
         outcome = run_script(skill_root, "scripts/echo.sh", [])
         assert outcome.network == "denied-enforced"
         assert outcome.exit_code == 3  # child really ran through the wrapper
 
-    def test_network_degrades_with_recorded_note(self, skill_root,
-                                                monkeypatch):
-        monkeypatch.setattr(sandbox, "_UNSHARE_CACHE",
-                           {"unshare": None})
+    def test_network_degrades_with_recorded_note(self, skill_root, monkeypatch):
+        monkeypatch.setattr(sandbox, "_UNSHARE_CACHE", {"unshare": None})
         _write(skill_root, ECHOER)
         outcome = run_script(skill_root, "scripts/echo.sh", [])
         assert outcome.network == "denied-best-effort"
         assert any("best-effort" in note for note in outcome.notes)
 
-    def test_allow_network_skips_the_wrapper(self, skill_root,
-                                             monkeypatch, fake_unshare):
-        monkeypatch.setattr(sandbox, "_UNSHARE_CACHE",
-                           {"unshare": fake_unshare})
+    def test_allow_network_skips_the_wrapper(
+        self, skill_root, monkeypatch, fake_unshare
+    ):
+        monkeypatch.setattr(sandbox, "_UNSHARE_CACHE", {"unshare": fake_unshare})
         _write(skill_root, ECHOER)
-        outcome = run_script(skill_root, "scripts/echo.sh", [],
-                             SandboxPolicy(allow_network=True))
+        outcome = run_script(
+            skill_root, "scripts/echo.sh", [], SandboxPolicy(allow_network=True)
+        )
         assert outcome.network == "allowed"
 
     def test_actual_network_is_blocked_in_this_environment(self, skill_root):
         """Real-scenario check: a network call inside the sandbox fails."""
         if sandbox.detect_unshare() is None:
             pytest.skip("network namespace enforcement unavailable here")
-        script = _write(
+        _write(
             skill_root,
-            ("net.sh",
-             "#!/bin/sh\nif getent hosts example.com >/dev/null 2>&1; "
-             "then echo RESOLVED; else echo BLOCKED; fi\n"))
+            (
+                "net.sh",
+                "#!/bin/sh\nif getent hosts example.com >/dev/null 2>&1; "
+                "then echo RESOLVED; else echo BLOCKED; fi\n",
+            ),
+        )
         outcome = run_script(skill_root, "scripts/net.sh", [])
         assert "BLOCKED" in outcome.stdout
 
@@ -230,14 +237,12 @@ class TestRelativeRootRegression:
     pack` passes it) must resolve the script absolutely, not against
     the sandbox cwd twice."""
 
-    def test_relative_skill_root_runs_the_script(self, tmp_path,
-                                                 monkeypatch):
+    def test_relative_skill_root_runs_the_script(self, tmp_path, monkeypatch):
         root = tmp_path / "pack" / "skills" / "demo"
         (root / "scripts").mkdir(parents=True)
         script = root / "scripts" / "hello.sh"
         script.write_text("#!/bin/sh\necho hello-relative\n", "utf-8")
         monkeypatch.chdir(tmp_path)  # user runs from the repo root
-        outcome = run_script(Path("pack/skills/demo"),
-                             "scripts/hello.sh", [])
+        outcome = run_script(Path("pack/skills/demo"), "scripts/hello.sh", [])
         assert outcome.exit_code == 0
         assert "hello-relative" in outcome.stdout

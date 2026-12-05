@@ -1,26 +1,27 @@
-# -*- coding: utf-8 -*-
 """Unit tests for the per-target exporters (SDS Table 5, M4 row).
 
 Tree shape, license stamping, per-target artifacts and the strict
 re-validation of every emitted SKILL.md, one file per platform.
 """
+
 from __future__ import annotations
 
 import zipfile
 from pathlib import Path
 
 import yaml
+from packutil import make_pack, write_skill
 
 from packforge.loader import load_pack
 from packforge.platforms import build_targets
-from packforge.platforms.base import ExportContext
-
-from packutil import make_pack, write_skill
 
 
 def _build(tmp_path: Path, target: str, manifest=None):
-    root = make_pack(tmp_path / "pack", manifest=manifest) if manifest \
+    root = (
+        make_pack(tmp_path / "pack", manifest=manifest)
+        if manifest
         else make_pack(tmp_path / "pack")
+    )
     pack = load_pack(root)
     dist = tmp_path / "dist"
     outcome = build_targets(pack, target, dist)
@@ -53,17 +54,21 @@ class TestClaudeTarget:
         _, dist = _build(tmp_path, "claude")
         frontmatter = yaml.safe_load(
             (dist / "claude/skills/sample-skill/SKILL.md")
-            .read_text(encoding="utf-8").split("---")[1])
+            .read_text(encoding="utf-8")
+            .split("---")[1]
+        )
         assert frontmatter["license"] == "MIT"
 
     def test_routed_knowledge_is_materialised(self, tmp_path):
-        root = make_pack(tmp_path / "pack", knowledge=["shared.md"],
-                         route_knowledge=["knowledge/shared.md"])
+        root = make_pack(
+            tmp_path / "pack",
+            knowledge=["shared.md"],
+            route_knowledge=["knowledge/shared.md"],
+        )
         pack = load_pack(root)
         dist = tmp_path / "dist"
         build_targets(pack, "claude", dist)
-        assert (dist / "claude/skills/sample-skill/references/"
-                      "shared.md").is_file()
+        assert (dist / "claude/skills/sample-skill/references/shared.md").is_file()
 
     def test_zip_is_deterministic(self, tmp_path):
         _, dist = _build(tmp_path, "claude")
@@ -75,14 +80,14 @@ class TestClaudeTarget:
 
 class TestSkillsShTarget:
     def test_repo_layout_with_paths_file(self, tmp_path):
-        outcome, dist = _build(tmp_path, "skills-sh")
+        _, dist = _build(tmp_path, "skills-sh")
         assert (dist / "skills-sh/skills/sample-skill/SKILL.md").is_file()
         paths_file = dist / "skills-sh/skills.sh.json"
         assert paths_file.is_file()
         import json
+
         payload = json.loads(paths_file.read_text(encoding="utf-8"))
-        assert payload["$schema"] == \
-            "https://skills.sh/schemas/skills.sh.schema.json"
+        assert payload["$schema"] == "https://skills.sh/schemas/skills.sh.schema.json"
         assert payload["paths"] == ["./skills"]
 
     def test_readme_documents_npx_flow(self, tmp_path):
@@ -100,7 +105,9 @@ class TestSkillsShTarget:
 class TestClawHubTarget:
     def test_free_subset_only_is_exported(self, tmp_path):
         manifest = {
-            "pack": "sample", "version": "0.1.0", "license": "proprietary",
+            "pack": "sample",
+            "version": "0.1.0",
+            "license": "proprietary",
             "targets": ["claude", "skills-sh", "clawhub", "cursor"],
             "skills": [{"name": "sample-skill", "version": "0.1.0"}],
             "clawhub_subset": ["sample-skill"],
@@ -119,7 +126,9 @@ class TestClawHubTarget:
         _, dist = _build(tmp_path, "clawhub")
         frontmatter = yaml.safe_load(
             (dist / "clawhub/sample-skill/SKILL.md")
-            .read_text(encoding="utf-8").split("---")[1])
+            .read_text(encoding="utf-8")
+            .split("---")[1]
+        )
         assert frontmatter["license"] == "MIT-0"
 
     def test_skill_card_and_publish_hints(self, tmp_path):
@@ -133,14 +142,18 @@ class TestClawHubTarget:
 
     def test_unknown_subset_name_refuses_e503(self, tmp_path):
         manifest = {
-            "pack": "sample", "version": "0.1.0", "license": "proprietary",
+            "pack": "sample",
+            "version": "0.1.0",
+            "license": "proprietary",
             "skills": [{"name": "sample-skill", "version": "0.1.0"}],
             "clawhub_subset": ["ghost-skill"],
         }
         root = make_pack(tmp_path / "pack", manifest=manifest)
         pack = load_pack(root)
-        from packforge.errors import ExportError
         import pytest
+
+        from packforge.errors import ExportError
+
         with pytest.raises(ExportError) as exc:
             build_targets(pack, "clawhub", tmp_path / "dist")
         assert exc.value.code == "E503"
@@ -148,18 +161,17 @@ class TestClawHubTarget:
 
 class TestCursorTarget:
     def test_rule_and_native_copies_exist(self, tmp_path):
-        outcome, dist = _build(tmp_path, "cursor")
+        _, dist = _build(tmp_path, "cursor")
         assert (dist / "cursor/.cursor/rules/sample-skill.mdc").is_file()
-        assert (dist / "cursor/.cursor/skills/sample-skill/"
-                      "SKILL.md").is_file()
-        assert (dist / "cursor/.agents/skills/sample-skill/"
-                      "SKILL.md").is_file()
+        assert (dist / "cursor/.cursor/skills/sample-skill/SKILL.md").is_file()
+        assert (dist / "cursor/.agents/skills/sample-skill/SKILL.md").is_file()
         assert (dist / "cursor/INSTALL.md").is_file()
 
     def test_rule_frontmatter_shape(self, tmp_path):
         _, dist = _build(tmp_path, "cursor")
-        mdc = (dist / "cursor/.cursor/rules/sample-skill.mdc") \
-            .read_text(encoding="utf-8")
+        mdc = (dist / "cursor/.cursor/rules/sample-skill.mdc").read_text(
+            encoding="utf-8"
+        )
         frontmatter = yaml.safe_load(mdc.split("---")[1])
         assert frontmatter["alwaysApply"] is False
         assert "description" in frontmatter
@@ -168,8 +180,9 @@ class TestCursorTarget:
 
     def test_rule_description_is_single_line(self, tmp_path):
         _, dist = _build(tmp_path, "cursor")
-        mdc = (dist / "cursor/.cursor/rules/sample-skill.mdc") \
-            .read_text(encoding="utf-8")
+        mdc = (dist / "cursor/.cursor/rules/sample-skill.mdc").read_text(
+            encoding="utf-8"
+        )
         description = yaml.safe_load(mdc.split("---")[1])["description"]
         assert "\n" not in str(description)
 
@@ -189,19 +202,26 @@ class TestBuildTargets:
     def test_unknown_target_raises(self, tmp_path):
         root = make_pack(tmp_path / "pack")
         pack = load_pack(root)
-        from packforge.errors import ExportError
         import pytest
+
+        from packforge.errors import ExportError
+
         with pytest.raises(ExportError):
             build_targets(pack, "vscode", tmp_path / "dist")
 
     def test_invalid_pack_is_refused_e500(self, tmp_path):
         root = make_pack(tmp_path / "pack")
-        write_skill(root, "sample-skill",
-                    frontmatter={"name": "sample-skill"},  # no description
-                    body="## Overview\nx\n")
+        write_skill(
+            root,
+            "sample-skill",
+            frontmatter={"name": "sample-skill"},  # no description
+            body="## Overview\nx\n",
+        )
         pack = load_pack(root)
-        from packforge.errors import ExportError
         import pytest
+
+        from packforge.errors import ExportError
+
         with pytest.raises(ExportError) as exc:
             build_targets(pack, "all", tmp_path / "dist")
         assert exc.value.code == "E500"
@@ -211,8 +231,11 @@ class TestIdempotentRebuild:
     """Regression: re-exporting into an existing dist tree stays clean."""
 
     def test_rebuild_over_existing_tree_has_no_collisions(self, tmp_path):
-        root = make_pack(tmp_path / "pack", knowledge=["shared.md"],
-                         route_knowledge=["knowledge/shared.md"])
+        root = make_pack(
+            tmp_path / "pack",
+            knowledge=["shared.md"],
+            route_knowledge=["knowledge/shared.md"],
+        )
         pack = load_pack(root)
         dist = tmp_path / "dist"
         first = build_targets(pack, "all", dist)
@@ -228,6 +251,7 @@ class TestIdempotentRebuild:
         build_targets(pack, "claude", dist)
         assert (dist / "claude" / "skills" / "extra-skill").is_dir()
         import shutil
+
         shutil.rmtree(root / "skills" / "extra-skill")
         pack = load_pack(root)
         build_targets(pack, "claude", dist)

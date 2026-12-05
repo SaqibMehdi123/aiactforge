@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Integration tests: the fixture skills' own test files execute green
 through the real harness and CLI (SDS Table 5, M3 row).
 
@@ -6,6 +5,7 @@ The mini fixture pack now ships real test files for both skills, so the
 full path — parse grammar, run checks, sandbox scripts, aggregate the
 report, drive the CLI exit codes — runs exactly as a user would.
 """
+
 from __future__ import annotations
 
 import json
@@ -31,8 +31,7 @@ class TestFixtureSuites:
 
     def test_demo_b_script_runs_inside_sandbox(self):
         report = run_tests(load_pack(MINI))
-        script_results = [r for r in report.results
-                          if r.check == "script-run"]
+        script_results = [r for r in report.results if r.check == "script-run"]
         assert len(script_results) == 1
         result = script_results[0]
         assert result.status == "pass"
@@ -61,8 +60,7 @@ class TestCliTestCommand:
         assert rc == 0
         assert payload["tool"] == "packforge"
         assert payload["command"] == "test"
-        assert payload["summary"] == {"passed": 4, "failed": 0,
-                                      "skipped": 0}
+        assert payload["summary"] == {"passed": 4, "failed": 0, "skipped": 0}
         skills = {r["skill"] for r in payload["results"]}
         assert skills == {"demo-a", "demo-b"}
 

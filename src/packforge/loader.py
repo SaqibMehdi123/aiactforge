@@ -1,5 +1,5 @@
-# -*- coding: utf-8 -*-
-"""Loader: SKILL.md frontmatter parser and pack discovery (FR-CORE-2, FR-CORE-5, FR-CORE-6).
+"""Loader: SKILL.md frontmatter parser and pack discovery
+(FR-CORE-2, FR-CORE-5, FR-CORE-6).
 
 Guarantees:
     * YAML is parsed with ``yaml.safe_load`` only (FR-CORE-2).
@@ -8,10 +8,11 @@ Guarantees:
     * File references resolve through :func:`safe_resolve`, which rejects
       parent-directory segments and absolute paths (FR-CORE-6).
 """
+
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 import yaml
 
@@ -46,17 +47,20 @@ def _read_text(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
-        raise LoaderError(f"cannot read {path}: {exc}", code="E107",
-                          file=str(path)) from None
+        raise LoaderError(
+            f"cannot read {path}: {exc}", code="E107", file=str(path)
+        ) from None
 
 
-def _split_frontmatter(text: str, source: str) -> Tuple[Dict[str, Any], str]:
+def _split_frontmatter(text: str, source: str) -> tuple[dict[str, Any], str]:
     """Core parser shared by :func:`split_frontmatter` and the loaders."""
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         raise LoaderError(
             "SKILL.md must start with a '---' frontmatter delimiter",
-            code="E102", file=source)
+            code="E102",
+            file=source,
+        )
     end = None
     for idx in range(1, len(lines)):
         if lines[idx].strip() == "---":
@@ -65,27 +69,30 @@ def _split_frontmatter(text: str, source: str) -> Tuple[Dict[str, Any], str]:
     if end is None:
         raise LoaderError(
             "frontmatter block is never closed by a second '---'",
-            code="E102", file=source)
+            code="E102",
+            file=source,
+        )
     block = "\n".join(lines[1:end])
-    body = "\n".join(lines[end + 1:])
+    body = "\n".join(lines[end + 1 :])
     if text.endswith("\n"):
         body += "\n"
     try:
         parsed = yaml.safe_load(block)
     except yaml.YAMLError as exc:
-        raise LoaderError(f"malformed YAML frontmatter: {exc}",
-                          code="E101", file=source) from None
+        raise LoaderError(
+            f"malformed YAML frontmatter: {exc}", code="E101", file=source
+        ) from None
     if parsed is None:
         parsed = {}
     if not isinstance(parsed, dict):
         raise LoaderError(
-            "frontmatter must be a YAML mapping of fields",
-            code="E101", file=source)
+            "frontmatter must be a YAML mapping of fields", code="E101", file=source
+        )
     return parsed, body
 
 
 # ------------------------------------------------------------------ public
-def split_frontmatter(text: str) -> Tuple[Dict[str, Any], str]:
+def split_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     """Split a SKILL.md document into (frontmatter mapping, body).
 
     Raises:
@@ -95,9 +102,9 @@ def split_frontmatter(text: str) -> Tuple[Dict[str, Any], str]:
     return _split_frontmatter(text, "<text>")
 
 
-def _list_dir_files(path: Path) -> Tuple[Path, ...]:
+def _list_dir_files(path: Path) -> tuple[Path, ...]:
     if not path.is_dir():
-        return tuple()
+        return ()
     return tuple(sorted(p for p in path.iterdir() if p.is_file()))
 
 
@@ -111,8 +118,9 @@ def load_skill_dir(path: Path) -> Skill:
     path = Path(path)
     skill_md = path / SKILL_FILE
     if not skill_md.is_file():
-        raise LoaderError(f"{SKILL_FILE} not found in {path}",
-                          code="E108", file=str(path))
+        raise LoaderError(
+            f"{SKILL_FILE} not found in {path}", code="E108", file=str(path)
+        )
     frontmatter, body = _split_frontmatter(_read_text(skill_md), str(skill_md))
     name = frontmatter.get("name", "")
     return Skill(
@@ -150,29 +158,33 @@ def load_pack(pack_dir: Path, *, strict_knowledge: bool = True) -> SkillPack:
     pack_dir = Path(pack_dir)
     manifest_path = pack_dir / MANIFEST_FILE
     if not manifest_path.is_file():
-        raise LoaderError(f"{MANIFEST_FILE} not found in {pack_dir}",
-                          code="E103", file=str(pack_dir))
+        raise LoaderError(
+            f"{MANIFEST_FILE} not found in {pack_dir}", code="E103", file=str(pack_dir)
+        )
     try:
         manifest = yaml.safe_load(_read_text(manifest_path))
     except yaml.YAMLError as exc:
-        raise LoaderError(f"malformed manifest.yaml: {exc}",
-                          code="E104", file=str(manifest_path)) from None
+        raise LoaderError(
+            f"malformed manifest.yaml: {exc}", code="E104", file=str(manifest_path)
+        ) from None
     if not isinstance(manifest, dict):
-        raise LoaderError("manifest.yaml must be a YAML mapping",
-                          code="E104", file=str(manifest_path))
+        raise LoaderError(
+            "manifest.yaml must be a YAML mapping", code="E104", file=str(manifest_path)
+        )
 
     skills_dir = pack_dir / "skills"
-    skills: List[Skill] = []
+    skills: list[Skill] = []
     if skills_dir.is_dir():
         for child in sorted(skills_dir.iterdir()):
             if child.is_dir() and (child / SKILL_FILE).is_file():
                 skills.append(load_skill_dir(child))
 
     knowledge_dir = pack_dir / "knowledge"
-    knowledge: List[KnowledgeFile] = []
+    knowledge: list[KnowledgeFile] = []
     if knowledge_dir.is_dir():
-        knowledge = [KnowledgeFile(p) for p in sorted(knowledge_dir.rglob("*"))
-                     if p.is_file()]
+        knowledge = [
+            KnowledgeFile(p) for p in sorted(knowledge_dir.rglob("*")) if p.is_file()
+        ]
 
     # Resolve manifest knowledge routing through safe_resolve (E106 on
     # traversal in every mode); the existence check (E105) only raises
@@ -185,7 +197,13 @@ def load_pack(pack_dir: Path, *, strict_knowledge: bool = True) -> SkillPack:
             if strict_knowledge and not resolved.is_file():
                 raise LoaderError(
                     f"manifest routes missing knowledge file: {rel!r}",
-                    code="E105", file=str(manifest_path))
+                    code="E105",
+                    file=str(manifest_path),
+                )
 
-    return SkillPack(pack_dir=pack_dir, manifest=manifest,
-                     skills=tuple(skills), knowledge=tuple(knowledge))
+    return SkillPack(
+        pack_dir=pack_dir,
+        manifest=manifest,
+        skills=tuple(skills),
+        knowledge=tuple(knowledge),
+    )

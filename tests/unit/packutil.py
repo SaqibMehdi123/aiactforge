@@ -1,14 +1,14 @@
-# -*- coding: utf-8 -*-
 """Shared helpers: build synthetic canonical packs in tmp_path.
 
 Used by the lint, testing, exporter and packaging unit tests so every
 check is pinned to a minimal reproducible pack, per the SDS testing
 chapter ("one test per registered check, both polarities").
 """
+
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
 
 import yaml
 
@@ -40,12 +40,16 @@ No output.
 """
 
 
-def write_skill(pack_root: Path, name: str, *,
-                frontmatter: Optional[Dict] = None,
-                body: Optional[str] = None,
-                scripts: Iterable[str] = (),
-                references: Iterable[str] = (),
-                assets: Iterable[str] = ()) -> Path:
+def write_skill(
+    pack_root: Path,
+    name: str,
+    *,
+    frontmatter: dict | None = None,
+    body: str | None = None,
+    scripts: Iterable[str] = (),
+    references: Iterable[str] = (),
+    assets: Iterable[str] = (),
+) -> Path:
     """Write ``skills/<name>/SKILL.md`` plus optional bundle files.
 
     Args:
@@ -60,8 +64,11 @@ def write_skill(pack_root: Path, name: str, *,
     skill_dir = pack_root / "skills" / name
     skill_dir.mkdir(parents=True, exist_ok=True)
     if frontmatter is None:
-        fm = {"name": name, "description": VALID_SKILL_FM["description"],
-              "license": "MIT"}
+        fm = {
+            "name": name,
+            "description": VALID_SKILL_FM["description"],
+            "license": "MIT",
+        }
     else:
         fm = dict(frontmatter)
         fm.setdefault("name", name)
@@ -85,13 +92,16 @@ def write_skill(pack_root: Path, name: str, *,
     return skill_dir
 
 
-def make_pack(root: Path, *,
-              manifest: Optional[Dict] = None,
-              skill_name: str = "sample-skill",
-              skill_body: Optional[str] = None,
-              knowledge: Iterable[str] = (),
-              route_knowledge: Optional[List[str]] = None,
-              extra_skills: Iterable[str] = ()) -> Path:
+def make_pack(
+    root: Path,
+    *,
+    manifest: dict | None = None,
+    skill_name: str = "sample-skill",
+    skill_body: str | None = None,
+    knowledge: Iterable[str] = (),
+    route_knowledge: list[str] | None = None,
+    extra_skills: Iterable[str] = (),
+) -> Path:
     """Create a valid canonical pack at ``root`` (default: one skill).
 
     Args:
@@ -103,13 +113,12 @@ def make_pack(root: Path, *,
     root.mkdir(parents=True, exist_ok=True)
     if manifest is None:
         manifest = yaml.safe_load(yaml.safe_dump(VALID_MANIFEST))
-        manifest["skills"] = [
-            {"name": skill_name, "version": "0.1.0"}
-        ]
+        manifest["skills"] = [{"name": skill_name, "version": "0.1.0"}]
     if route_knowledge:
         manifest["skills"][0]["knowledge"] = list(route_knowledge)
     (root / "manifest.yaml").write_text(
-        yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
+        yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8"
+    )
 
     write_skill(root, skill_name, body=skill_body)
     for name in extra_skills:

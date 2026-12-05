@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Packaging: seal a verified build into dist/ (SRS FR-PACK-1..4; M5).
 
 The release step refuses to package a pack that fails lint or tests
@@ -16,16 +15,16 @@ input yield byte-identical archives and checksums.
 
 Error code range: E6xx (see errors.py).
 """
+
 from __future__ import annotations
 
 import hashlib
 import json
 import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 from .lint import Finding, run_lint
 from .loader import load_pack
@@ -39,11 +38,14 @@ SEMVER_RE = re.compile(
     r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
     r"(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)"
     r"(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?"
-    r"(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$")
+    r"(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$"
+)
 
 CONVENTIONAL_RE = re.compile(
     r"^(feat|fix|docs|refactor|perf|test|chore)"
-    r"(\([a-z0-9-]+\))?(!)?:", re.IGNORECASE)
+    r"(\([a-z0-9-]+\))?(!)?:",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -59,10 +61,10 @@ class PackageOutcome:
     """
 
     blocked: bool
-    reasons: Tuple[Finding, ...] = ()
-    dist_dir: Optional[Path] = None
-    artifacts: Tuple[Dict[str, object], ...] = ()
-    summary: Dict[str, object] = None  # type: ignore[assignment]
+    reasons: tuple[Finding, ...] = ()
+    dist_dir: Path | None = None
+    artifacts: tuple[dict[str, object], ...] = ()
+    summary: dict[str, object] = field(default_factory=dict)
 
 
 # ------------------------------------------------------------- helpers
@@ -74,52 +76,70 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _semver_reasons(pack: SkillPack) -> List[Finding]:
+def _semver_reasons(pack: SkillPack) -> list[Finding]:
     """FR-PACK-2: pack and per-skill versions follow SemVer."""
-    reasons: List[Finding] = []
+    reasons: list[Finding] = []
     version = pack.manifest.get("version")
     if not isinstance(version, str) or not SEMVER_RE.match(version):
-        reasons.append(Finding(
-            "E602", "error", "manifest.yaml",
-            f"pack version {version!r} is not semantic versioning"))
+        reasons.append(
+            Finding(
+                "E602",
+                "error",
+                "manifest.yaml",
+                f"pack version {version!r} is not semantic versioning",
+            )
+        )
     for entry in pack.manifest.get("skills", []) or []:
         if not isinstance(entry, dict):
             continue
         skill_version = entry.get("version")
-        if not isinstance(skill_version, str) or \
-                not SEMVER_RE.match(skill_version):
-            reasons.append(Finding(
-                "E602", "error", "manifest.yaml",
-                f"skill {entry.get('name')!r} version {skill_version!r} "
-                "is not semantic versioning"))
+        if not isinstance(skill_version, str) or not SEMVER_RE.match(skill_version):
+            reasons.append(
+                Finding(
+                    "E602",
+                    "error",
+                    "manifest.yaml",
+                    f"skill {entry.get('name')!r} version {skill_version!r} "
+                    "is not semantic versioning",
+                )
+            )
     return reasons
 
 
-def _test_reasons(pack: SkillPack) -> Tuple[List[Finding], Dict[str, int]]:
+def _test_reasons(pack: SkillPack) -> tuple[list[Finding], dict[str, int]]:
     report = run_tests(pack)
-    reasons: List[Finding] = []
+    reasons: list[Finding] = []
     for result in report.results:
         if result.status != "fail":
             continue
-        reasons.append(Finding(
-            result.code or "E601", "error",
-            f"tests/{result.skill}.test.yaml",
-            f"{result.check}: {result.detail}"))
+        reasons.append(
+            Finding(
+                result.code or "E601",
+                "error",
+                f"tests/{result.skill}.test.yaml",
+                f"{result.check}: {result.detail}",
+            )
+        )
     return reasons, report.summary
 
 
-def _git_changelog(pack_dir: Path) -> List[str]:
+def _git_changelog(pack_dir: Path) -> list[str]:
     """Conventional-commit style subjects from the surrounding repo."""
     try:
         probe = subprocess.run(
             ["git", "-C", str(pack_dir), "rev-parse", "--is-inside-work-tree"],
-            capture_output=True, timeout=10, text=True)
+            capture_output=True,
+            timeout=10,
+            text=True,
+        )
         if probe.returncode != 0 or probe.stdout.strip() != "true":
             return []
         log = subprocess.run(
-            ["git", "-C", str(pack_dir), "log", "-n", "40",
-             "--pretty=%s"],
-            capture_output=True, timeout=10, text=True)
+            ["git", "-C", str(pack_dir), "log", "-n", "40", "--pretty=%s"],
+            capture_output=True,
+            timeout=10,
+            text=True,
+        )
         subjects = [line.strip() for line in log.stdout.splitlines() if line]
         return [s for s in subjects if CONVENTIONAL_RE.match(s)][:10]
     except (OSError, subprocess.SubprocessError):
@@ -141,16 +161,16 @@ def _write_changelog(dist: Path, pack: SkillPack) -> Path:
     if changelog.exists():
         existing = changelog.read_text(encoding="utf-8")
         if not existing.startswith(f"## {version} —"):
-            changelog.write_text(entry + "\n" + existing,
-                                 encoding="utf-8")
+            changelog.write_text(entry + "\n" + existing, encoding="utf-8")
     else:
         changelog.write_text("# Changelog\n\n" + entry, encoding="utf-8")
     return changelog
 
 
 # ---------------------------------------------------------------- API
-def package(pack_dir: Path, out_dir: Path,
-            *, skip_tests: bool = False) -> PackageOutcome:
+def package(
+    pack_dir: Path, out_dir: Path, *, skip_tests: bool = False
+) -> PackageOutcome:
     """Lint, test, build and seal a pack into ``out_dir`` (FR-PACK-1..4).
 
     The release is refused — nothing written — when lint reports errors,
@@ -159,7 +179,7 @@ def package(pack_dir: Path, out_dir: Path,
     """
     pack = load_pack(Path(pack_dir), strict_knowledge=False)
     out_dir = Path(out_dir)
-    reasons: List[Finding] = []
+    reasons: list[Finding] = []
 
     # 1. lint gate (always on; FR-PACK-4)
     for finding in run_lint(pack):
@@ -167,7 +187,7 @@ def package(pack_dir: Path, out_dir: Path,
             reasons.append(finding)
 
     # 2. test gate (skippable by explicit flag)
-    suite_summary: Dict[str, int] = {}
+    suite_summary: dict[str, int] = {}
     if not skip_tests:
         test_reasons, suite_summary = _test_reasons(pack)
         reasons.extend(test_reasons)
@@ -189,32 +209,37 @@ def package(pack_dir: Path, out_dir: Path,
         return PackageOutcome(blocked=True, reasons=tuple(reasons))
 
     # 5. seal: per-platform zips + checksums + manifest + changelog
-    artifacts: List[Dict[str, object]] = []
+    artifacts: list[dict[str, object]] = []
     for target in ALL_TARGETS:
         tree = out_dir / target
         zip_path = out_dir / f"{target}.zip"
         write_zip(zip_path, tree)
-        artifacts.append({"file": zip_path.name,
-                         "sha256": _sha256(zip_path),
-                         "bytes": zip_path.stat().st_size})
+        artifacts.append(
+            {
+                "file": zip_path.name,
+                "sha256": _sha256(zip_path),
+                "bytes": zip_path.stat().st_size,
+            }
+        )
 
-    sums = "\n".join(f"{item['sha256']}  {item['file']}"
-                     for item in artifacts) + "\n"
+    sums = "\n".join(f"{item['sha256']}  {item['file']}" for item in artifacts) + "\n"
     (out_dir / "SHA256SUMS").write_text(sums, encoding="utf-8")
 
-    skills = [{"name": entry.get("name"), "version": entry.get("version")}
-              for entry in pack.manifest.get("skills", []) or []
-              if isinstance(entry, dict)]
+    skills = [
+        {"name": entry.get("name"), "version": entry.get("version")}
+        for entry in pack.manifest.get("skills", []) or []
+        if isinstance(entry, dict)
+    ]
     models = pack.manifest.get("models")
-    compatibility = {model: "unverified"
-                    for model in (models if isinstance(models, list) else [])}
+    compatibility = dict.fromkeys(
+        models if isinstance(models, list) else [], "unverified"
+    )
     manifest_payload = {
         "tool": "packforge",
         "pack": pack.manifest.get("pack"),
         "pack_version": pack.manifest.get("version"),
         "license": pack.manifest.get("license"),
-        "licenses": {"default": pack.manifest.get("license"),
-                     "clawhub": "MIT-0"},
+        "licenses": {"default": pack.manifest.get("license"), "clawhub": "MIT-0"},
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "skills": skills,
         "targets": list(ALL_TARGETS),
@@ -223,16 +248,21 @@ def package(pack_dir: Path, out_dir: Path,
         "artifacts": artifacts,
     }
     (out_dir / "manifest.json").write_text(
-        json.dumps(manifest_payload, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8")
+        json.dumps(manifest_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
 
     _write_changelog(out_dir, pack)
 
     return PackageOutcome(
-        blocked=False, reasons=(), dist_dir=out_dir,
+        blocked=False,
+        reasons=(),
+        dist_dir=out_dir,
         artifacts=tuple(artifacts),
-        summary={"pack": pack.manifest.get("pack"),
-                 "version": pack.manifest.get("version"),
-                 "skills": len(pack.skills),
-                 "artifacts": len(artifacts),
-                 "dist": str(out_dir)})
+        summary={
+            "pack": pack.manifest.get("pack"),
+            "version": pack.manifest.get("version"),
+            "skills": len(pack.skills),
+            "artifacts": len(artifacts),
+            "dist": str(out_dir),
+        },
+    )

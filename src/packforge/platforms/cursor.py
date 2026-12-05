@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Cursor target exporter (SRS FR-EXPORT-4; SDS table 3, module M4).
 
 Emits both surfaces Cursor consumes:
@@ -8,11 +7,12 @@ Emits both surfaces Cursor consumes:
 * native skill folder copies under ``.cursor/skills/<name>/`` and the
   agent-agnostic ``.agents/skills/<name>/``.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Tuple
 
+from ..model import Skill, SkillPack
 from ..ziputil import iter_files
 from .base import ExportContext, ExportResult, license_for, materialise_skill
 
@@ -49,7 +49,7 @@ Scripts keep their executable bit; re-enable with
 """
 
 
-def _rule_mdc(skill) -> str:
+def _rule_mdc(skill: Skill) -> str:
     description = str(skill.frontmatter.get("description", "")).strip()
     if "\n" in description:
         description = description.replace("\n", " ")
@@ -80,15 +80,15 @@ def _yaml_safe_scalar(text: str) -> str:
     return text
 
 
-def export(pack, out_dir: Path, *, ctx: ExportContext) -> ExportResult:
+def export(pack: SkillPack, out_dir: Path, *, ctx: ExportContext) -> ExportResult:
     """Compile the pack for the cursor target."""
-    violations: list = []
+    violations: list[str] = []
     for skill in pack.skills:
         for base in (".cursor/skills", ".agents/skills"):
             dest = out_dir / base / skill.name
-            problems = materialise_skill(pack, skill, dest,
-                                        license_value=license_for(
-                                            skill, ctx, "cursor"))
+            problems = materialise_skill(
+                pack, skill, dest, license_value=license_for(skill, ctx, "cursor")
+            )
             violations.extend(problems)
         rule = out_dir / ".cursor" / "rules" / f"{skill.name}.mdc"
         rule.parent.mkdir(parents=True, exist_ok=True)
@@ -97,8 +97,8 @@ def export(pack, out_dir: Path, *, ctx: ExportContext) -> ExportResult:
     (out_dir / "INSTALL.md").write_text(INSTALL_MD, encoding="utf-8")
 
     from .base import post_validate
+
     violations.extend(post_validate(out_dir))
     files = tuple(iter_files(out_dir))
-    skipped: Tuple[str, ...] = ()
-    return ExportResult("cursor", out_dir, files,
-                        tuple(violations), skipped)
+    skipped: tuple[str, ...] = ()
+    return ExportResult("cursor", out_dir, files, tuple(violations), skipped)

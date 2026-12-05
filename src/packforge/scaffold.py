@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Scaffold helper: `packforge init` (SRS FR-CLI-1; module M7).
 
 Creates a minimal canonical pack that is immediately valid: one
@@ -7,10 +6,10 @@ wired, and the skill's own test file, so `packforge lint` and
 `packforge test` run green on the scaffold before any content is
 written.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Tuple
 
 from .errors import PackforgeError
 from .schema import NAME_PATTERN
@@ -67,8 +66,7 @@ checks:
 """
 
 
-def scaffold_pack(pack_dir: Path, name: str = "my-skill-pack"
-                  ) -> Tuple[Path, ...]:
+def scaffold_pack(pack_dir: Path, name: str = "my-skill-pack") -> tuple[Path, ...]:
     """Scaffold a new canonical pack at ``pack_dir`` (FR-CLI-1).
 
     Returns the created file paths. Refuses to overwrite a non-empty
@@ -77,12 +75,13 @@ def scaffold_pack(pack_dir: Path, name: str = "my-skill-pack"
     pack_dir = Path(pack_dir)
     if pack_dir.exists() and any(pack_dir.iterdir()):
         raise PackforgeError(
-            f"refusing to scaffold into non-empty directory: {pack_dir}",
-            code="E000")
+            f"refusing to scaffold into non-empty directory: {pack_dir}", code="E000"
+        )
     if not NAME_PATTERN.match(name or ""):
         raise PackforgeError(
-            f"pack name must be lowercase alphanumerics and hyphens: "
-            f"{name!r}", code="E000")
+            f"pack name must be lowercase alphanumerics and hyphens: {name!r}",
+            code="E000",
+        )
 
     skill = name if len(name) <= 64 else "starter-skill"
     knowledge_file = "overview.md"
@@ -94,17 +93,18 @@ def scaffold_pack(pack_dir: Path, name: str = "my-skill-pack"
         pack_dir / "tests" / f"{skill}.test.yaml",
     )
     pack_dir.mkdir(parents=True, exist_ok=True)
-    (pack_dir / "skills" / skill / "references").mkdir(
-        parents=True, exist_ok=True)
+    (pack_dir / "skills" / skill / "references").mkdir(parents=True, exist_ok=True)
     (pack_dir / "tests").mkdir(parents=True, exist_ok=True)
 
-    files[0].write_text(MANIFEST_TEMPLATE.format(
-        pack=name, skill=skill), encoding="utf-8")
-    files[1].write_text(SKILL_TEMPLATE.format(
-        skill=skill, pack=name, knowledge_file=knowledge_file),
-        encoding="utf-8")
-    files[2].write_text(KNOWLEDGE_TEMPLATE.format(
-        knowledge_title="Overview"), encoding="utf-8")
-    files[3].write_text(TEST_TEMPLATE.format(skill=skill),
-                        encoding="utf-8")
+    files[0].write_text(
+        MANIFEST_TEMPLATE.format(pack=name, skill=skill), encoding="utf-8"
+    )
+    files[1].write_text(
+        SKILL_TEMPLATE.format(skill=skill, pack=name, knowledge_file=knowledge_file),
+        encoding="utf-8",
+    )
+    files[2].write_text(
+        KNOWLEDGE_TEMPLATE.format(knowledge_title="Overview"), encoding="utf-8"
+    )
+    files[3].write_text(TEST_TEMPLATE.format(skill=skill), encoding="utf-8")
     return files

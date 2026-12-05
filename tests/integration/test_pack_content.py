@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Integration tests: the real AI Act Kit pack passes lint and its own
 suites (SDS Table 5, M6 row).
 
@@ -8,15 +7,15 @@ product's own proof of concept. The test also asserts the FR-CONTENT
 shape: ten skills, per-skill test files, routed knowledge, and the
 free subset for ClawHub.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
-import yaml
 
-from packforge.loader import load_pack
 from packforge.lint import run_lint
+from packforge.loader import load_pack
 from packforge.platforms import build_targets
 from packforge.testing import run_tests
 
@@ -42,8 +41,7 @@ class TestPackContentShape:
         pack = load_pack(PACK)
         assert set(pack.skill_names) == set(EXPECTED_SKILLS)
         assert len(pack.skills) == 10
-        manifest_names = [entry["name"] for entry in
-                         pack.manifest["skills"]]
+        manifest_names = [entry["name"] for entry in pack.manifest["skills"]]
         assert set(manifest_names) == set(EXPECTED_SKILLS)
         assert len(manifest_names) == 10
 
@@ -54,11 +52,13 @@ class TestPackContentShape:
     def test_every_skill_script_is_executable_or_shebanged(self):
         pack = load_pack(PACK)
         import os
+
         for skill in pack.skills:
             for script in skill.scripts:
                 head = script.read_bytes()[:2]
-                assert head == b"#!" or os.access(script, os.X_OK), \
+                assert head == b"#!" or os.access(script, os.X_OK), (
                     f"{script} lacks shebang and exec bit"
+                )
 
     def test_manifest_routes_knowledge_that_exists(self):
         pack = load_pack(PACK)
@@ -77,6 +77,7 @@ class TestPackContentShape:
 
     def test_pack_and_skill_versions_are_semver(self):
         from packforge.packaging import SEMVER_RE
+
         pack = load_pack(PACK)
         assert SEMVER_RE.match(str(pack.manifest["version"]))
         for entry in pack.manifest["skills"]:
@@ -93,8 +94,7 @@ class TestPackContentGates:
     def test_real_pack_own_suites_all_pass(self):
         report = run_tests(load_pack(PACK))
         assert report.passed
-        assert report.summary == {"passed": 30, "failed": 0,
-                                  "skipped": 0}
+        assert report.summary == {"passed": 30, "failed": 0, "skipped": 0}
 
     def test_real_pack_builds_every_target(self, tmp_path):
         outcome = build_targets(load_pack(PACK), "all", tmp_path)
@@ -108,23 +108,21 @@ class TestPackContentGates:
         outcome = build_targets(load_pack(PACK), "clawhub", tmp_path)
         result = outcome.results[0]
         assert len(result.skipped) == 8
-        shipped = {p.parent.name for p in
-                   (tmp_path / "clawhub").rglob("SKILL.md")}
-        assert shipped == {"ai-act-ban-check",
-                           "ai-act-deadline-navigator"}
+        shipped = {p.parent.name for p in (tmp_path / "clawhub").rglob("SKILL.md")}
+        assert shipped == {"ai-act-ban-check", "ai-act-deadline-navigator"}
 
     def test_timeline_reflects_the_digital_omnibus_dates(self):
-        text = (PACK / "knowledge" / "deadlines-timeline.md") \
-            .read_text(encoding="utf-8")
+        text = (PACK / "knowledge" / "deadlines-timeline.md").read_text(
+            encoding="utf-8"
+        )
         # post-Omnibus high-risk dates, verified against Reg. (EU) 2026/1744
-        assert "2027-12-02" in text      # Annex III
-        assert "2028-08-02" in text      # Annex I products
-        assert "2026-08-02" in text      # general application
-        assert "2026/1744" in text      # the amending regulation
+        assert "2027-12-02" in text  # Annex III
+        assert "2028-08-02" in text  # Annex I products
+        assert "2026-08-02" in text  # general application
+        assert "2026/1744" in text  # the amending regulation
 
     def test_penalty_knowledge_matches_article_99(self):
-        text = (PACK / "knowledge" / "penalties-scale.md") \
-            .read_text(encoding="utf-8")
+        text = (PACK / "knowledge" / "penalties-scale.md").read_text(encoding="utf-8")
         assert "35,000,000" in text
         assert "7%" in text
         assert "15,000,000" in text

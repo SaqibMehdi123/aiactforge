@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Exporter base: shared transform + post-validation (SDS listing 7, M4).
 
 All four exporters share this module: copy skill folders, rewrite
@@ -10,16 +9,17 @@ exporter is small by design.
 
 Error code range: E5xx (see errors.py).
 """
+
 from __future__ import annotations
 
 import shutil
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any
 
 import yaml
 
-from ..errors import ExportError
 from ..loader import load_skill_dir
 from ..model import Skill, SkillPack
 from ..schema import PORTABLE_FIELDS, validate_skill
@@ -43,22 +43,20 @@ class ExportContext:
     """
 
     license_default: str = DEFAULT_LICENSE
-    free_subset: Optional[Tuple[str, ...]] = None
+    free_subset: tuple[str, ...] | None = None
 
     @classmethod
-    def from_manifest(cls, manifest: Dict) -> "ExportContext":
+    def from_manifest(cls, manifest: Mapping[str, Any]) -> ExportContext:
         subset = manifest.get("clawhub_subset")
         if isinstance(subset, str):  # "all" or a single name
-            names: Tuple[str, ...] = (subset,)
+            names: tuple[str, ...] = (subset,)
             subset = None if subset == "all" else names
-        elif isinstance(subset, list) and all(
-                isinstance(item, str) for item in subset):
+        elif isinstance(subset, list) and all(isinstance(item, str) for item in subset):
             subset = tuple(subset)
         else:
             subset = None
-        license_default = (manifest.get("license")
-                           if isinstance(manifest.get("license"), str)
-                           else DEFAULT_LICENSE)
+        declared = manifest.get("license")
+        license_default = declared if isinstance(declared, str) else DEFAULT_LICENSE
         return cls(license_default=license_default, free_subset=subset)
 
 
@@ -68,9 +66,9 @@ class ExportResult:
 
     target: str
     root: Path
-    files: Tuple[Path, ...] = ()
-    violations: Tuple[str, ...] = ()
-    skipped: Tuple[str, ...] = ()
+    files: tuple[Path, ...] = ()
+    violations: tuple[str, ...] = ()
+    skipped: tuple[str, ...] = ()
 
     @property
     def file_count(self) -> int:
@@ -80,11 +78,14 @@ class ExportResult:
     def ok(self) -> bool:
         return not self.violations
 
-    def to_json(self) -> dict:
-        return {"target": self.target, "root": str(self.root),
-                "files": self.file_count,
-                "violations": list(self.violations),
-                "skipped": list(self.skipped)}
+    def to_json(self) -> dict[str, object]:
+        return {
+            "target": self.target,
+            "root": str(self.root),
+            "files": self.file_count,
+            "violations": list(self.violations),
+            "skipped": list(self.skipped),
+        }
 
 
 # ------------------------------------------------------------- helpers
@@ -100,7 +101,7 @@ def license_for(skill: Skill, ctx: ExportContext, target: str) -> str:
 
 def render_skill_md(skill: Skill, license_value: str) -> str:
     """Rewrite SKILL.md: portable subset, stamped license, body verbatim."""
-    fm: Dict[str, object] = {}
+    fm: dict[str, object] = {}
     for key in PORTABLE_FIELDS:
         if key == "license":
             fm[key] = license_value
@@ -113,15 +114,16 @@ def render_skill_md(skill: Skill, license_value: str) -> str:
     return "---\n" + front + "---\n" + skill.body
 
 
-def materialise_skill(pack: SkillPack, skill: Skill, dest: Path,
-                       *, license_value: str) -> List[str]:
+def materialise_skill(
+    pack: SkillPack, skill: Skill, dest: Path, *, license_value: str
+) -> list[str]:
     """Copy one skill folder to ``dest`` with shared transforms applied.
 
     Returns the list of knowledge-routing problems found (each string
     already carries an E5xx code explanation); callers surface them as
     violations so one bad route fails the build without hiding the rest.
     """
-    problems: List[str] = []
+    problems: list[str] = []
     # exporters own their destination: re-export over an existing tree
     # must produce a clean tree (idempotent builds), so reset first.
     if dest.exists():
@@ -148,35 +150,37 @@ def materialise_skill(pack: SkillPack, skill: Skill, dest: Path,
             if not source.is_file():
                 problems.append(
                     f"E503: routed knowledge {str(rel)!r} for skill "
-                    f"{skill.name!r} does not exist")
+                    f"{skill.name!r} does not exist"
+                )
                 continue
             target = dest / "references" / source.name
             if target.exists():
                 problems.append(
                     f"E501: references/{source.name} already exists in "
-                    f"skill {skill.name!r}; routed knowledge collides")
+                    f"skill {skill.name!r}; routed knowledge collides"
+                )
                 continue
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)
 
     # 3. rewritten SKILL.md (portable subset, stamped license)
     (dest / "SKILL.md").write_text(
-        render_skill_md(skill, license_value), encoding="utf-8")
+        render_skill_md(skill, license_value), encoding="utf-8"
+    )
     return problems
 
 
-def post_validate(root: Path) -> Tuple[str, ...]:
+def post_validate(root: Path) -> tuple[str, ...]:
     """FR-EXPORT-6: re-load and strictly validate every exported skill."""
-    violations: List[str] = []
+    violations: list[str] = []
     for skill_md in sorted(root.rglob("SKILL.md")):
         try:
             skill = load_skill_dir(skill_md.parent)
         except Exception as exc:
-            violations.append(
-                f"E502: {skill_md} cannot be re-parsed: {exc}")
+            violations.append(f"E502: {skill_md} cannot be re-parsed: {exc}")
             continue
         for finding in validate_skill(skill, strict=True):
             violations.append(
-                f"E502: {skill_md.parent.name}: {finding.code}: "
-                f"{finding.detail}")
+                f"E502: {skill_md.parent.name}: {finding.code}: {finding.detail}"
+            )
     return tuple(violations)

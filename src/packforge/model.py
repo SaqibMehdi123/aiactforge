@@ -1,15 +1,16 @@
-# -*- coding: utf-8 -*-
 """Canonical data model (SRS FR-CORE-1, FR-CORE-5; SDS listing 4).
 
 The model layer is deliberately dumb, immutable data. Every rule about
 what is valid lives in schema.py (and later lint.py) so that rules are
 testable in isolation from file IO.
 """
+
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping, Tuple
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -30,9 +31,9 @@ class Skill:
     path: Path
     frontmatter: Mapping[str, Any]
     body: str
-    scripts: Tuple[Path, ...] = ()
-    references: Tuple[Path, ...] = ()
-    assets: Tuple[Path, ...] = ()
+    scripts: tuple[Path, ...] = ()
+    references: tuple[Path, ...] = ()
+    assets: tuple[Path, ...] = ()
 
     @property
     def skill_md(self) -> Path:
@@ -66,8 +67,8 @@ class SkillPack:
 
     pack_dir: Path
     manifest: Mapping[str, Any]
-    skills: Tuple[Skill, ...] = field(default=())
-    knowledge: Tuple[KnowledgeFile, ...] = ()
+    skills: tuple[Skill, ...] = field(default=())
+    knowledge: tuple[KnowledgeFile, ...] = ()
 
     def skill(self, name: str) -> Skill:
         """Return the skill with ``name``; raise KeyError when absent."""
@@ -77,5 +78,5 @@ class SkillPack:
         raise KeyError(f"skill not found in pack: {name!r}")
 
     @property
-    def skill_names(self) -> Tuple[str, ...]:
+    def skill_names(self) -> tuple[str, ...]:
         return tuple(skill.name for skill in self.skills)

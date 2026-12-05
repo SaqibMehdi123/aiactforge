@@ -1,48 +1,59 @@
-# -*- coding: utf-8 -*-
 """Unit tests for packaging and verify (SDS Table 5, M5 row).
 
 Gates (refuse on lint/test/semver failures), sealed artifacts, SHA-256
 checksums, manifest.json fields, changelog entries, reproducibility
 (two builds, identical digests) and the model-compatibility matrix.
 """
+
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+from packutil import make_pack
+
 from packforge.loader import load_pack
 from packforge.packaging import SEMVER_RE, package
 from packforge.verify import verify_pack
 
-from packutil import make_pack, write_skill
-
-CANONICAL_BODY = ("## Overview\nx\n\n## When to use this skill\nx\n\n"
-                  "## Instructions\nx\n\n## Output\nx\n")
-TESTS = {"skill": "sample-skill",
-         "checks": [{"type": "body-sections",
-                     "required": ["Overview", "Instructions", "Output"]}]}
+CANONICAL_BODY = (
+    "## Overview\nx\n\n## When to use this skill\nx\n\n"
+    "## Instructions\nx\n\n## Output\nx\n"
+)
+TESTS = {
+    "skill": "sample-skill",
+    "checks": [
+        {"type": "body-sections", "required": ["Overview", "Instructions", "Output"]}
+    ],
+}
 
 
 def _full_pack(root: Path) -> Path:
     """A complete, green pack: skill + knowledge + test file."""
-    pack_root = make_pack(root, knowledge=["shared.md"],
-                          route_knowledge=["knowledge/shared.md"])
+    pack_root = make_pack(
+        root, knowledge=["shared.md"], route_knowledge=["knowledge/shared.md"]
+    )
     tests = pack_root / "tests"
     tests.mkdir(exist_ok=True)
     (tests / "sample-skill.test.yaml").write_text(
-        json.dumps(TESTS, indent=2), encoding="utf-8")
+        json.dumps(TESTS, indent=2), encoding="utf-8"
+    )
     return pack_root
 
 
 class TestSemver:
     def test_valid_versions_match(self):
-        for version in ("0.1.0", "1.2.3", "10.20.30", "1.0.0-alpha.1",
-                        "2.0.0-rc.1+build.5"):
+        for version in (
+            "0.1.0",
+            "1.2.3",
+            "10.20.30",
+            "1.0.0-alpha.1",
+            "2.0.0-rc.1+build.5",
+        ):
             assert SEMVER_RE.match(version), version
 
     def test_invalid_versions_are_rejected(self):
-        for version in ("1.2", "v1.2.3", "1.2.3.4", "01.2.3", "latest",
-                        "", "1.2.x"):
+        for version in ("1.2", "v1.2.3", "1.2.3.4", "01.2.3", "latest", "", "1.2.x"):
             assert not SEMVER_RE.match(version), version
 
 
@@ -57,23 +68,28 @@ class TestPackageGates:
     def test_lint_failure_refuses_without_writing(self, tmp_path):
         root = _full_pack(tmp_path / "pack")
         (root / "skills" / "sample-skill" / "SKILL.md").write_text(
-            "---\nname: sample-skill\n---\n## Overview\nx\n",
-            encoding="utf-8")
+            "---\nname: sample-skill\n---\n## Overview\nx\n", encoding="utf-8"
+        )
         outcome = package(root, tmp_path / "dist")
         assert outcome.blocked
         codes = {f.code for f in outcome.reasons}
         assert "E201" in codes  # missing description flows through
-        assert not (tmp_path / "dist").exists() or \
-            not any((tmp_path / "dist").iterdir())
+        assert not (tmp_path / "dist").exists() or not any(
+            (tmp_path / "dist").iterdir()
+        )
 
     def test_test_failure_refuses(self, tmp_path):
         root = _full_pack(tmp_path / "pack")
         # lint stays green; only the suite fails (missing referenced file)
         (root / "tests" / "sample-skill.test.yaml").write_text(
-            json.dumps({"skill": "sample-skill",
-                        "checks": [{"type": "file-exists",
-                                    "path": "references/ghost.md"}]}),
-            encoding="utf-8")
+            json.dumps(
+                {
+                    "skill": "sample-skill",
+                    "checks": [{"type": "file-exists", "path": "references/ghost.md"}],
+                }
+            ),
+            encoding="utf-8",
+        )
         outcome = package(root, tmp_path / "dist")
         assert outcome.blocked
         assert any("ghost.md" in f.detail for f in outcome.reasons)
@@ -81,15 +97,20 @@ class TestPackageGates:
     def test_skip_tests_bypasses_the_test_gate_only(self, tmp_path):
         root = _full_pack(tmp_path / "pack")
         (root / "tests" / "sample-skill.test.yaml").write_text(
-            json.dumps({"skill": "sample-skill",
-                        "checks": [{"type": "file-exists",
-                                    "path": "references/ghost.md"}]}),
-            encoding="utf-8")
+            json.dumps(
+                {
+                    "skill": "sample-skill",
+                    "checks": [{"type": "file-exists", "path": "references/ghost.md"}],
+                }
+            ),
+            encoding="utf-8",
+        )
         outcome = package(root, tmp_path / "dist", skip_tests=True)
         assert not outcome.blocked  # lint still green; tests skipped
 
     def test_bad_semver_refuses_e602(self, tmp_path):
         import yaml
+
         root = _full_pack(tmp_path / "pack")
         manifest = yaml.safe_load((root / "manifest.yaml").read_text())
         manifest["version"] = "1.2"
@@ -100,6 +121,7 @@ class TestPackageGates:
 
     def test_bad_skill_semver_refuses_e602(self, tmp_path):
         import yaml
+
         root = _full_pack(tmp_path / "pack")
         manifest = yaml.safe_load((root / "manifest.yaml").read_text())
         manifest["skills"][0]["version"] = "latest"
@@ -130,10 +152,8 @@ class TestSealedArtifacts:
         payload = json.loads((dist / "manifest.json").read_text())
         assert payload["pack"] == "sample"
         assert payload["pack_version"] == "0.1.0"
-        assert payload["skills"] == [{"name": "sample-skill",
-                                      "version": "0.1.0"}]
-        assert payload["targets"] == ["claude", "skills-sh", "clawhub",
-                                      "cursor"]
+        assert payload["skills"] == [{"name": "sample-skill", "version": "0.1.0"}]
+        assert payload["targets"] == ["claude", "skills-sh", "clawhub", "cursor"]
         assert payload["licenses"]["clawhub"] == "MIT-0"
         assert payload["test_summary"]["failed"] == 0
         assert "generated_at" in payload
@@ -152,6 +172,7 @@ class TestSealedArtifacts:
         dist = tmp_path / "dist"
         package(root, dist)
         import yaml
+
         manifest = yaml.safe_load((root / "manifest.yaml").read_text())
         manifest["version"] = "0.2.0"
         (root / "manifest.yaml").write_text(yaml.safe_dump(manifest))
@@ -166,21 +187,25 @@ class TestSealedArtifacts:
         dist_one, dist_two = tmp_path / "d1", tmp_path / "d2"
         first = package(root_one, dist_one)
         second = package(root_two, dist_two)
-        assert [a["sha256"] for a in first.artifacts] == \
-            [a["sha256"] for a in second.artifacts]
-        assert (dist_one / "SHA256SUMS").read_bytes() == \
-            (dist_two / "SHA256SUMS").read_bytes()
+        assert [a["sha256"] for a in first.artifacts] == [
+            a["sha256"] for a in second.artifacts
+        ]
+        assert (dist_one / "SHA256SUMS").read_bytes() == (
+            dist_two / "SHA256SUMS"
+        ).read_bytes()
         for target in ("claude", "skills-sh", "clawhub", "cursor"):
-            assert (dist_one / f"{target}.zip").read_bytes() == \
-                (dist_two / f"{target}.zip").read_bytes()
+            assert (dist_one / f"{target}.zip").read_bytes() == (
+                dist_two / f"{target}.zip"
+            ).read_bytes()
 
 
 class TestVerify:
     def test_verify_runs_suites_and_records_matrix(self, tmp_path):
         root = _full_pack(tmp_path / "pack")
         pack = load_pack(root)
-        evidence = verify_pack(pack, ["claude-sonnet", "gpt-5"],
-                              evidence_path=tmp_path / "evidence.json")
+        evidence = verify_pack(
+            pack, ["claude-sonnet", "gpt-5"], evidence_path=tmp_path / "evidence.json"
+        )
         assert evidence.passed
         assert evidence.models["claude-sonnet"]["status"] == "pass"
         assert evidence.models["gpt-5"]["suite"]["passed"] == 1
@@ -191,6 +216,7 @@ class TestVerify:
     def test_verify_defaults_to_manifest_models(self, tmp_path):
         root = _full_pack(tmp_path / "pack")
         import yaml
+
         manifest = yaml.safe_load((root / "manifest.yaml").read_text())
         manifest["models"] = ["claude-sonnet"]
         (root / "manifest.yaml").write_text(yaml.safe_dump(manifest))
@@ -202,13 +228,16 @@ class TestVerify:
     def test_failing_suite_fails_verification(self, tmp_path):
         root = _full_pack(tmp_path / "pack")
         (root / "tests" / "sample-skill.test.yaml").write_text(
-            json.dumps({"skill": "sample-skill",
-                        "checks": [{"type": "file-exists",
-                                    "path": "references/ghost.md"}]}),
-            encoding="utf-8")
+            json.dumps(
+                {
+                    "skill": "sample-skill",
+                    "checks": [{"type": "file-exists", "path": "references/ghost.md"}],
+                }
+            ),
+            encoding="utf-8",
+        )
         pack = load_pack(root)
-        evidence = verify_pack(pack, ["m"],
-                               evidence_path=tmp_path / "e.json")
+        evidence = verify_pack(pack, ["m"], evidence_path=tmp_path / "e.json")
         assert not evidence.passed
         assert evidence.models["m"]["status"] == "fail"
 
@@ -216,12 +245,12 @@ class TestVerify:
         root = _full_pack(tmp_path / "pack")
         dist = tmp_path / "dist"
         package(root, dist)
-        payload_before = json.loads(
-            (dist / "manifest.json").read_text())
+        payload_before = json.loads((dist / "manifest.json").read_text())
         assert payload_before["compatibility"] == {}
         pack = load_pack(root)
-        evidence = verify_pack(pack, ["claude-sonnet"],
-                               evidence_path=dist / "verify-evidence.json")
+        evidence = verify_pack(
+            pack, ["claude-sonnet"], evidence_path=dist / "verify-evidence.json"
+        )
         payload_after = json.loads((dist / "manifest.json").read_text())
         assert payload_after["compatibility"] == {"claude-sonnet": "pass"}
         assert evidence.passed
@@ -229,8 +258,7 @@ class TestVerify:
     def test_to_text_renders_matrix_and_verdict(self, tmp_path):
         root = _full_pack(tmp_path / "pack")
         pack = load_pack(root)
-        evidence = verify_pack(pack, ["model-a"],
-                               evidence_path=tmp_path / "e.json")
+        evidence = verify_pack(pack, ["model-a"], evidence_path=tmp_path / "e.json")
         text = evidence.to_text()
         assert "model-a" in text
         assert "verified" in text

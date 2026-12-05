@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Stable error codes for the packforge toolchain (SDS chapter 8).
 
 Code ranges by originator:
@@ -10,6 +9,7 @@ Code ranges by originator:
     E5xx  exporters (platforms/, module M4)
     E6xx  packaging (packaging.py, module M5)
 """
+
 from __future__ import annotations
 
 
@@ -18,15 +18,16 @@ class PackforgeError(Exception):
 
     code: str = "E000"
 
-    def __init__(self, detail: str, *, code: str | None = None,
-                 file: str | None = None) -> None:
+    def __init__(
+        self, detail: str, *, code: str | None = None, file: str | None = None
+    ) -> None:
         super().__init__(detail)
         if code is not None:
             self.code = code
         self.detail = detail
         self.file = file
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, object]:
         """Machine-readable form used by the JSON output contract."""
         return {"code": self.code, "file": self.file, "detail": self.detail}
 

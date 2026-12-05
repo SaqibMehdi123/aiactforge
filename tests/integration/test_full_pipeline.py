@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """Integration tests: the full pipeline — lint, test, build, package,
 verify — in one run against the real fixture pack (SDS Table 5, M5 row).
 
 This is the production path a release runs: every gate, every artifact
 and every CLI exit code, exactly as CI would drive it.
 """
+
 from __future__ import annotations
 
 import json
@@ -33,8 +33,17 @@ class TestFullPipeline:
         assert rc == 0
 
         # 3. build all targets
-        rc = main(["build", "--pack-dir", str(MINI), "--target", "all",
-                   "--out", str(tmp_path / "dist")])
+        rc = main(
+            [
+                "build",
+                "--pack-dir",
+                str(MINI),
+                "--target",
+                "all",
+                "--out",
+                str(tmp_path / "dist"),
+            ]
+        )
         assert rc == 0
         for target in ("claude", "skills-sh", "clawhub", "cursor"):
             assert (tmp_path / "dist" / target).is_dir()
@@ -43,26 +52,34 @@ class TestFullPipeline:
         outcome = package(MINI, tmp_path / "sealed")
         assert not outcome.blocked
         assert len(outcome.artifacts) == 4
-        for name in ("claude.zip", "skills-sh.zip", "clawhub.zip",
-                     "cursor.zip", "SHA256SUMS", "manifest.json",
-                     "CHANGELOG.md"):
+        for name in (
+            "claude.zip",
+            "skills-sh.zip",
+            "clawhub.zip",
+            "cursor.zip",
+            "SHA256SUMS",
+            "manifest.json",
+            "CHANGELOG.md",
+        ):
             assert (tmp_path / "sealed" / name).is_file(), name
 
         # 5. verify updates the matrix inside the sealed dist
         pack = load_pack(MINI)
         evidence = verify_pack(
-            pack, ["claude-sonnet"],
-            evidence_path=tmp_path / "sealed" / "verify-evidence.json")
+            pack,
+            ["claude-sonnet"],
+            evidence_path=tmp_path / "sealed" / "verify-evidence.json",
+        )
         assert evidence.passed
-        manifest = json.loads((tmp_path / "sealed" / "manifest.json")
-                              .read_text(encoding="utf-8"))
+        manifest = json.loads(
+            (tmp_path / "sealed" / "manifest.json").read_text(encoding="utf-8")
+        )
         assert manifest["compatibility"] == {"claude-sonnet": "pass"}
 
     def test_sealed_zips_round_trip_through_the_loader(self, tmp_path):
-        outcome = package(MINI, tmp_path / "dist")
+        package(MINI, tmp_path / "dist")
         import zipfile
-        from packforge.loader import load_skill_dir
-        from packforge.schema import validate_skill
+
         skills = 0
         for target in ("claude", "skills-sh", "clawhub", "cursor"):
             with zipfile.ZipFile(tmp_path / "dist" / f"{target}.zip") as zf:
@@ -73,9 +90,9 @@ class TestFullPipeline:
                             text = handle.read().decode("utf-8")
                         skills += 1
                         from packforge.loader import split_frontmatter
+
                         frontmatter, _ = split_frontmatter(text)
-                        assert frontmatter["name"] == \
-                            skill_dir.rsplit("/", 1)[-1]
+                        assert frontmatter["name"] == skill_dir.rsplit("/", 1)[-1]
         assert skills >= 8  # four targets x two skills
 
     def test_package_refuses_the_broken_pack(self, tmp_path):
@@ -88,28 +105,47 @@ class TestFullPipeline:
 @pytest.mark.integration
 class TestCliPackageAndVerify:
     def test_package_json_mode_contract(self, tmp_path, capsys):
-        rc = main(["package", "--pack-dir", str(MINI),
-                   "--out", str(tmp_path), "--json"])
+        rc = main(
+            ["package", "--pack-dir", str(MINI), "--out", str(tmp_path), "--json"]
+        )
         payload = json.loads(capsys.readouterr().out)
         assert rc == 0
         assert payload["summary"]["skills"] == 2
         assert payload["summary"]["artifacts"] == 4
         assert {a["file"] for a in payload["artifacts"]} == {
-            "claude.zip", "skills-sh.zip", "clawhub.zip", "cursor.zip"}
+            "claude.zip",
+            "skills-sh.zip",
+            "clawhub.zip",
+            "cursor.zip",
+        }
         for artifact in payload["artifacts"]:
             assert len(artifact["sha256"]) == 64
 
-    def test_package_refusal_exits_one_with_reasons(self, tmp_path,
-                                                    capsys):
-        rc = main(["package", "--pack-dir", str(FIXTURES / "broken"),
-                   "--out", str(tmp_path / "dist")])
+    def test_package_refusal_exits_one_with_reasons(self, tmp_path, capsys):
+        rc = main(
+            [
+                "package",
+                "--pack-dir",
+                str(FIXTURES / "broken"),
+                "--out",
+                str(tmp_path / "dist"),
+            ]
+        )
         out = capsys.readouterr().out
         assert rc == 1
         assert "refusing" in out
 
     def test_verify_json_mode_contract(self, tmp_path, capsys):
-        rc = main(["verify", "--pack-dir", str(MINI), "--models",
-                   "claude-sonnet,gpt-5", "--json"])
+        rc = main(
+            [
+                "verify",
+                "--pack-dir",
+                str(MINI),
+                "--models",
+                "claude-sonnet,gpt-5",
+                "--json",
+            ]
+        )
         payload = json.loads(capsys.readouterr().out)
         assert rc == 0
         assert payload["passed"] is True
@@ -119,8 +155,7 @@ class TestCliPackageAndVerify:
         assert payload["evidence"].endswith("verify-evidence.json")
 
     def test_verify_text_mode_reports_matrix(self, tmp_path, capsys):
-        rc = main(["verify", "--pack-dir", str(MINI), "--models",
-                   "claude-sonnet"])
+        rc = main(["verify", "--pack-dir", str(MINI), "--models", "claude-sonnet"])
         out = capsys.readouterr().out
         assert rc == 0
         assert "claude-sonnet" in out

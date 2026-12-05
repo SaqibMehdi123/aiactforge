@@ -1,7 +1,8 @@
-# -*- coding: utf-8 -*-
 """Unit tests for packforge.model (SRS FR-CORE-1; traceability: Table 17, FR-CORE)."""
+
 from __future__ import annotations
 
+from dataclasses import FrozenInstanceError
 from pathlib import Path
 
 import pytest
@@ -10,15 +11,15 @@ from packforge.model import KnowledgeFile, Skill, SkillPack
 
 
 def make_skill(name="demo-a", **overrides):
-    defaults = dict(
-        name=name,
-        path=Path("/tmp/pack/skills") / name,
-        frontmatter={"name": name, "description": "A demo skill."},
-        body="## Overview\nBody.\n",
-        scripts=(Path("/tmp/pack/skills") / name / "scripts" / "run.sh",),
-        references=(Path("/tmp/pack/skills") / name / "references" / "note.md",),
-        assets=(),
-    )
+    defaults = {
+        "name": name,
+        "path": Path("/tmp/pack/skills") / name,
+        "frontmatter": {"name": name, "description": "A demo skill."},
+        "body": "## Overview\nBody.\n",
+        "scripts": (Path("/tmp/pack/skills") / name / "scripts" / "run.sh",),
+        "references": (Path("/tmp/pack/skills") / name / "references" / "note.md",),
+        "assets": (),
+    }
     defaults.update(overrides)
     return Skill(**defaults)
 
@@ -39,7 +40,7 @@ class TestSkill:
 
     def test_frozen_immutability(self):
         skill = make_skill()
-        with pytest.raises(Exception):
+        with pytest.raises(FrozenInstanceError):
             skill.name = "other"  # type: ignore[misc]
 
     def test_equality_by_value(self):

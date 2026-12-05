@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Claude target exporter (SRS FR-EXPORT-1; SDS table 3, module M4).
 
 Emits, per skill, a self-contained folder copy under ``skills/`` plus a
@@ -6,11 +5,12 @@ ZIP whose root is the skill folder under ``zips/`` (the claude.ai upload
 flow requires the archive root to be the skill folder), together with an
 install guide covering Claude Code personal and project paths.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Tuple
 
+from ..model import SkillPack
 from ..ziputil import iter_files, write_zip
 from .base import ExportContext, ExportResult, license_for, materialise_skill
 
@@ -47,25 +47,24 @@ skill folder itself, exactly as claude.ai expects.
 """
 
 
-def export(pack, out_dir: Path, *, ctx: ExportContext) -> ExportResult:
+def export(pack: SkillPack, out_dir: Path, *, ctx: ExportContext) -> ExportResult:
     """Compile the pack for the claude target into ``out_dir``."""
     skills_dir = out_dir / "skills"
     zips_dir = out_dir / "zips"
-    violations: list = []
+    violations: list[str] = []
     for skill in pack.skills:
         dest = skills_dir / skill.name
-        problems = materialise_skill(pack, skill, dest,
-                                     license_value=license_for(
-                                         skill, ctx, "claude"))
+        problems = materialise_skill(
+            pack, skill, dest, license_value=license_for(skill, ctx, "claude")
+        )
         violations.extend(problems)
-        write_zip(zips_dir / f"{skill.name}.zip", dest,
-                  arc_prefix=skill.name)
+        write_zip(zips_dir / f"{skill.name}.zip", dest, arc_prefix=skill.name)
 
     (out_dir / "INSTALL.md").write_text(INSTALL_MD, encoding="utf-8")
 
     from .base import post_validate
+
     violations.extend(post_validate(out_dir))
     files = tuple(iter_files(out_dir))
-    skipped: Tuple[str, ...] = ()
-    return ExportResult("claude", out_dir, files,
-                        tuple(violations), skipped)
+    skipped: tuple[str, ...] = ()
+    return ExportResult("claude", out_dir, files, tuple(violations), skipped)

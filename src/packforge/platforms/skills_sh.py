@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """skills.sh target exporter (SRS FR-EXPORT-2; SDS table 3, module M4).
 
 Emits a repository-shaped tree: ``skills/<name>/`` within the CLI's
@@ -7,15 +6,21 @@ repository root, and a README documenting the ``npx skills add`` flow.
 Every emitted SKILL.md passes strict validation (verified together with
 FR-EXPORT-6 by the base post-validation pass).
 """
+
 from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Tuple
 
+from ..model import SkillPack
 from ..ziputil import iter_files
-from .base import (ExportContext, ExportResult, license_for,
-                   materialise_skill, post_validate)
+from .base import (
+    ExportContext,
+    ExportResult,
+    license_for,
+    materialise_skill,
+    post_validate,
+)
 
 README_MD = """# AI Act Kit skills (open agent skills layout)
 
@@ -51,15 +56,15 @@ projects).
 """
 
 
-def export(pack, out_dir: Path, *, ctx: ExportContext) -> ExportResult:
+def export(pack: SkillPack, out_dir: Path, *, ctx: ExportContext) -> ExportResult:
     """Compile the pack into a skills.sh repository layout."""
     skills_dir = out_dir / "skills"
-    violations: list = []
+    violations: list[str] = []
     for skill in pack.skills:
         dest = skills_dir / skill.name
-        problems = materialise_skill(pack, skill, dest,
-                                     license_value=license_for(
-                                         skill, ctx, "skills-sh"))
+        problems = materialise_skill(
+            pack, skill, dest, license_value=license_for(skill, ctx, "skills-sh")
+        )
         violations.extend(problems)
 
     paths_file = {
@@ -67,11 +72,11 @@ def export(pack, out_dir: Path, *, ctx: ExportContext) -> ExportResult:
         "paths": ["./skills"],
     }
     (out_dir / "skills.sh.json").write_text(
-        json.dumps(paths_file, indent=2) + "\n", encoding="utf-8")
+        json.dumps(paths_file, indent=2) + "\n", encoding="utf-8"
+    )
     (out_dir / "README.md").write_text(README_MD, encoding="utf-8")
 
     violations.extend(post_validate(out_dir))
     files = tuple(iter_files(out_dir))
-    skipped: Tuple[str, ...] = ()
-    return ExportResult("skills-sh", out_dir, files,
-                        tuple(violations), skipped)
+    skipped: tuple[str, ...] = ()
+    return ExportResult("skills-sh", out_dir, files, tuple(violations), skipped)

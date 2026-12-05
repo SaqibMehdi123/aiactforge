@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """Integration tests: the broken fixture produces the exact expected
 finding set, and the CLI exit-code contract holds (SDS Table 5, M2).
 
 Runs the real fixture packs on disk through both the library API and
 the command line surface with all three exit codes exercised.
 """
+
 from __future__ import annotations
 
 import json
@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 
 from packforge.cli import main
-from packforge.loader import load_pack
 from packforge.lint import run_lint
+from packforge.loader import load_pack
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "packs"
 MINI = FIXTURES / "mini"
@@ -82,8 +82,7 @@ class TestCliLintExitCodes:
         assert payload["findings"] == []
         assert payload["summary"]["skills"] == 2
 
-    def test_missing_manifest_is_operational_exit_two(self, tmp_path,
-                                                      capsys):
+    def test_missing_manifest_is_operational_exit_two(self, tmp_path, capsys):
         rc = main(["lint", "--pack-dir", str(tmp_path), "--json"])
         payload = json.loads(capsys.readouterr().out)
         assert rc == 2
