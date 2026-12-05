@@ -136,7 +136,7 @@ jobs:
             --models claude-sonnet,gpt,gemini
       - name: Open an issue on a newly failing model
         if: failure()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             github.rest.issues.create({
