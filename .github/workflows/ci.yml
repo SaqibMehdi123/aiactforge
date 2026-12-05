@@ -76,7 +76,7 @@ jobs:
       - name: Build every platform target (FR-CLI-2)
         run: packforge build --pack-dir pack --target all --out dist
       - name: Upload build trees for inspection
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.os }}-${{ matrix.python }}
           path: dist/
