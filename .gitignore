@@ -1,3 +1,4 @@
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -5,7 +6,18 @@ __pycache__/
 build/
 dist/
 .coverage
+coverage.xml
 htmlcov/
 .pytest_cache/
 .tox/
 .venv/
+venv/
+
+# Tool caches
+.ruff_cache/
+.mypy_cache/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

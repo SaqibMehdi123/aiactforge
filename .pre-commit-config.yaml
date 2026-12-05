@@ -1,0 +1,19 @@
+# Pre-commit hooks: mirror the CI lint gates on every commit.
+# Uses the ruff/mypy installed in the active environment (the same
+# versions pinned by the `dev` extra), so no remote hook revisions
+# are needed and the hooks work offline.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check src tests
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format src tests
+        language: system
+        types: [python]
+        pass_filenames: false

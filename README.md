@@ -1,5 +1,12 @@
 # packforge / ai-act-kit
 
+[![CI](https://github.com/SaqibMehdi123/aiactforge/actions/workflows/ci.yml/badge.svg)](https://github.com/SaqibMehdi123/aiactforge/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org/)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230?logo=ruff)](https://docs.astral.sh/ruff/)
+[![Typed: mypy strict](https://img.shields.io/badge/typed-mypy%20strict-blue)](https://mypy.readthedocs.io/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Coverage gate](https://img.shields.io/badge/coverage-%E2%89%A585%25%20gate-brightgreen)](pyproject.toml)
+
 **AI Act Kit** is a premium, maintained vertical skill pack for EU AI Act
 compliance readiness: ten interlocked skills plus a fact-checked,
 post-Digital-Omnibus knowledge base. **packforge** is its Python
@@ -22,16 +29,27 @@ Specifications: `AI_Act_Kit_SRS_v1.0.pdf` and `AI_Act_Kit_SDS_v1.0.pdf`.
 | M7 | CI workflow, scaffold helper, install guides | delivered |
 
 Every module shipped with unit and integration tests; the full suite
-(245 toolchain tests + the pack's own 30 checks) runs green and CI
-enforces an 85 percent coverage gate.
+(276 toolchain tests + the pack's own 30 checks) runs green. CI gates:
+ruff lint/format, strict mypy, an 85 percent coverage floor, and the
+byte-reproducibility of every released artifact.
 
 ## Install (development)
 
 ```bash
 cd ai-act-kit
 pip install -e ".[dev]"
+```
+
+All four gates that CI enforces (see [CONTRIBUTING.md](CONTRIBUTING.md)):
+
+```bash
+ruff check src tests && ruff format --check src tests
+mypy                       # strict, src/packforge
 pytest --cov=packforge --cov-fail-under=85
 ```
+
+Optional git hooks running the lint gates on every commit:
+`pre-commit install` (see `.pre-commit-config.yaml`).
 
 ## The command line
 
