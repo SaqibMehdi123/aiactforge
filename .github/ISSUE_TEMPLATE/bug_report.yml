@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a problem with the packforge toolchain or the pack
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the unexpected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How do we reproduce it?
+      description: >
+        The exact command(s) run and, when relevant, the pack layout
+        (manifest.yaml + the SKILL.md frontmatter involved). Add the
+        `--json` output of the failing command.
+      placeholder: |
+        packforge lint --pack-dir pack --json
+        packforge test --pack-dir pack
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: packforge version
+      description: Output of `packforge --version`
+      placeholder: packforge 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Linux
+        - macOS
+        - Windows
+    validations:
+      required: true
+  - type: dropdown
+    id: python
+    attributes:
+      label: Python version
+      options:
+        - "3.10"
+        - "3.11"
+        - "3.12"
+        - "3.13"
+    validations:
+      required: true
+  - type: textarea
+    id: expectation
+    attributes:
+      label: What did you expect instead?

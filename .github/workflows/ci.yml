@@ -5,14 +5,49 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  workflow_dispatch:
   schedule:
     - cron: '0 3 * * *'
 
+# Least privilege by default; jobs needing more declare their own map.
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same ref so the newest commit is
+# authoritative and minutes are not wasted.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  lint:
+    # Static gates: ruff (lint + format) and strict mypy, failed fast
+    # before any test minute is spent.
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install toolchain
+        run: pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: |
+          ruff check src tests
+          ruff format --check src tests
+      - name: Type-check (mypy, strict)
+        run: mypy
+
   quality:
     # FR-CI-1: lint + test + build on every push and pull request
+    needs: lint
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -23,6 +58,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install toolchain
         run: pip install -e ".[dev]"
       - name: Lint the pack (FR-LINT-4 exit codes)
@@ -38,11 +75,13 @@ jobs:
         with:
           name: dist-${{ matrix.os }}-${{ matrix.python }}
           path: dist/
+          retention-days: 14
 
   package:
     # FR-CI-2: tag a release -> package and attach dist/ with checksums
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     needs: quality
     permissions:
       contents: write        # softprops release creation
@@ -71,8 +110,9 @@ jobs:
   verify:
     # FR-CI-3: nightly verification on the model matrix; open an issue
     # on any newly failing model, operationalising the update guarantee
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: write          # open the failure ticket
@@ -81,6 +121,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install toolchain
         run: pip install -e .
       - name: Re-run suites on the declared model matrix
