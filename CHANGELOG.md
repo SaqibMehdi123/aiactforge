@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 `packforge package` derives the per-release changelog inside `dist/` from
 conventional commits, so write commit subjects accordingly.
 
+## [Unreleased]
+
+### Added
+- Supply-chain hardening: every GitHub Action pinned to an immutable
+  commit SHA with a Dependabot-updatable version comment; a dedicated
+  `security.yml` workflow running gitleaks secret scanning, CodeQL
+  static analysis and pull-request dependency review; SLSA
+  build-provenance attestations attached to released archives
+  (`attest-build-provenance` on the tag pipeline).
+- Dormant PyPI publishing workflow (`publish.yml`) using OIDC trusted
+  publishing; activates only when the repository variable
+  `PYPI_PUBLISH` is set to `true`.
+- `LICENSE-CONTENT.md`: explicit content license for the pack material
+  (free evaluation and personal use; MIT-0 ClawHub subset as marked;
+  commercial deployment, redistribution and resale require a purchased
+  license).
+
+### Changed
+- README: supply-chain and licensing sections link the new content
+  license and security workflow.
+
 ## [1.0.0] - 2026-12-05
 
 ### Added

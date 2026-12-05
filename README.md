@@ -29,7 +29,7 @@ Specifications: `AI_Act_Kit_SRS_v1.0.pdf` and `AI_Act_Kit_SDS_v1.0.pdf`.
 | M7 | CI workflow, scaffold helper, install guides | delivered |
 
 Every module shipped with unit and integration tests; the full suite
-(276 toolchain tests + the pack's own 30 checks) runs green. CI gates:
+(277 toolchain tests + the pack's own 30 checks) runs green. CI gates:
 ruff lint/format, strict mypy, an 85 percent coverage floor, and the
 byte-reproducibility of every released artifact.
 
@@ -107,8 +107,18 @@ inputs produce identical checksums.
 ## Licensing
 
 The toolchain is MIT-licensed (see LICENSE). The AI Act Kit pack content
-is proprietary by default; the ClawHub distribution subset ships as MIT-0
-per that registry's terms.
+is proprietary: evaluation and personal use are free, and the ClawHub
+distribution subset ships as MIT-0 per that registry's terms; commercial
+deployment, redistribution and resale require a purchased license (see
+[LICENSE-CONTENT.md](LICENSE-CONTENT.md)).
+
+## Supply chain
+
+Every workflow pins its GitHub Actions to immutable commit SHAs
+(kept current by Dependabot), releases carry SLSA build-provenance
+attestations, and CI continuously runs gitleaks secret scanning,
+CodeQL static analysis and dependency review
+([security.yml](.github/workflows/security.yml)).
 
 AI Act Kit is decision-support tooling: it structures compliance work and
 its outputs are drafts for professional review, not legal advice.
