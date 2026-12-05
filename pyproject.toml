@@ -1,30 +1,68 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "packforge"
-version = "0.1.0"
+version = "1.0.0"
 description = "Build, validate, test, compile and package premium agent skill packs (AI Act Kit toolchain)."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
-authors = [{ name = "packforge engineering" }]
-keywords = ["agent-skills", "skill-pack", "eu-ai-act", "packforge", "ai-act-kit"]
-dependencies = ["PyYAML>=6.0"]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Saqib Mehdi" }]
+maintainers = [{ name = "Saqib Mehdi" }]
+keywords = [
+    "agent-skills",
+    "skill-pack",
+    "eu-ai-act",
+    "compliance",
+    "packforge",
+    "ai-act-kit",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Legal Industry",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Build Tools",
+    "Topic :: Office/Business",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/SaqibMehdi123/aiactforge"
+Repository = "https://github.com/SaqibMehdi123/aiactforge"
+Issues = "https://github.com/SaqibMehdi123/aiactforge/issues"
+Changelog = "https://github.com/SaqibMehdi123/aiactforge/blob/main/CHANGELOG.md"
 
 [project.scripts]
 packforge = "packforge.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-cov>=5.0"]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-PyYAML",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+packforge = ["py.typed"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --strict-markers"
+addopts = "-q --strict-markers --strict-config"
 markers = [
     "unit: fast, isolated tests of single functions or classes",
     "integration: end-to-end tests over fixture packs",
@@ -36,3 +74,19 @@ branch = true
 
 [tool.coverage.report]
 show_missing = true
+
+[tool.ruff]
+line-length = 88
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# tests may use fixtures/paths that trip docstring-oriented rules
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src/packforge"]
+strict = true
